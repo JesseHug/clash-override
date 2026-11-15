@@ -765,16 +765,28 @@ function buildDnsAndHostsConfig(config, proxies) {
   // 预编译为单个正则，避免逐个遍历数组进行子串匹配
   let commonDnsRegex = new RegExp(commonDnsList.map((dns) => dns.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'i');
 
-  const proxyServerNameservers = originalDnsConfig['proxy-server-nameserver'] ?? [];
   const listenValue = originalDnsConfig['listen'];
+  const rawProxyServerNameservers = originalDnsConfig['proxy-server-nameserver'];
 
-  const shouldRewriteByHosts =
+  const proxyServerNameservers = (
+    Array.isArray(rawProxyServerNameservers)
+      ? rawProxyServerNameservers
+      : rawProxyServerNameservers === undefined || rawProxyServerNameservers === null
+        ? []
+        : [rawProxyServerNameservers]
+  ).filter((dns) => String(dns ?? '').trim() !== '');
+
+  const isProxyServerNameserverEmpty = proxyServerNameservers.length === 0;
+
+  const shouldRewriteByListen =
     proxyServerNameservers.length === 1 &&
     typeof listenValue === 'string' &&
     listenValue.length > 0 &&
     (proxyServerNameservers.some((dns) => String(dns).toLowerCase().includes(listenValue.toLowerCase())) ||
       (listenValue.includes('0.0.0.0') &&
         proxyServerNameservers.some((dns) => String(dns).toLowerCase().includes('127.0.0.1'))));
+
+  const shouldRewriteByHosts = isProxyServerNameserverEmpty || shouldRewriteByListen;
 
   // 根据订阅 hosts 改写节点 server 为映射后的地址（域名或 IP）
   const mappedProxies = shouldRewriteByHosts ? applyHostsToProxies(proxies, config.hosts) : proxies;
@@ -868,7 +880,7 @@ function buildDnsAndHostsConfig(config, proxies) {
     nameserver: foreignDNS,
     'nameserver-policy': {
       'rule-set:Private': 'system',
-      'rule-set:douyin': ['180.184.1.1', '180.184.2.2'],
+      'rule-set:douyin': ['180.184.1.1#DIRECT', '180.184.2.2#DIRECT'],
       'rule-set:cn': chinaDNS,
     },
     'direct-nameserver': chinaDNS,
@@ -968,7 +980,7 @@ function buildRegionGroups(proxies, customProxies) {
   };
 
   const healthCheckUrl = "https://www.apple.com/library/test/success.html";
-  const autoBaseOption = { type: "url-test", url: healthCheckUrl, interval: 300, tolerance: 50, lazy: true, timeout: 3000, "max-failed-times": 3, "exclude-type": "DIRECT", "empty-fallback": "REJECT" };
+  const autoBaseOption = { type: "url-test", url: healthCheckUrl, interval: 300, tolerance: 50, lazy: true, timeout: 5000, "max-failed-times": 3, "exclude-type": "DIRECT", "empty-fallback": "REJECT" };
   const ico = iconQureBaseUrl.slice(0, -1);
 
   const regionGroups = [];
@@ -1293,7 +1305,12 @@ function main(config) {
     ...(activeRegions.includes("US") ? ["DOMAIN-SUFFIX,nodeseek.com,US"] : ["DOMAIN-SUFFIX,nodeseek.com,Proxies"]),
     "RULE-SET,geolocation-!cn,Proxies",
 
-    // 代理（IP类，无 no-resolve，延后至域名规则之后，按解析结果兜底匹配）
+    // IP 规则（直连）
+    "RULE-SET,ChinaIP,直连",
+    "GEOIP,CN,直连",
+    "RULE-SET,PrivateIP,直连",
+
+    // IP 规则（代理，无 no-resolve，延后至域名规则与直连 IP 规则之后，按解析结果兜底匹配）
     ...(ruleOptionsEnable.Google ? ["RULE-SET,GoogleIP,Google"] : []),
     ...(ruleOptionsEnable.Spotify ? ["RULE-SET,SpotifyIP,Spotify"] : []),
     ...(ruleOptionsEnable.Telegram ? ["RULE-SET,TelegramIP,Telegram"] : []),
@@ -1307,9 +1324,6 @@ function main(config) {
       "RULE-SET,cathy_ip,IPTV",
       "RULE-SET,iptv_ip,IPTV"
     ] : []),
-    "RULE-SET,ChinaIP,直连",
-    "GEOIP,CN,直连",
-    "RULE-SET,PrivateIP,直连",
     "MATCH,Final"
   ];
 
