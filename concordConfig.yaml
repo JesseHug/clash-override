@@ -1,0 +1,621 @@
+#  ---------说明---------
+#  concord配置（全量版）
+#  作者：AIsouler / JesseHug
+#  配置链接：https://raw.githubusercontent.com/JesseHug/clash-override/master/concordConfig.yaml
+#  兼容说明：已按 Concord 兼容规范彻底移除不支持的参数（path-in-bundle、bind-address、external-ui、tun.auto-redirect、external-controller）
+#  适用客户端：FlClash (Concord 内核) 及其他 Concord 内核客户端
+#  ---------------------
+
+# =========================================================
+#  Bettbox / Mihomo 高性能配置
+#  仓库：https://github.com/JesseHug/clash-override
+#  链接：https://raw.githubusercontent.com/JesseHug/clash-override/master/config.yaml
+#  完全对齐 override.js v10.1
+# =========================================================
+
+# --- 锚点定义 (通用属性) ---
+proxy_providers_common: &proxy_providers_common
+  type: http
+  interval: 86400
+  proxy: DIRECT
+  exclude-type: 'DIRECT|REJECT|REMATCH'
+  health-check: { enable: true, url: https://www.apple.com/library/test/success.html, interval: 600, lazy: true }
+
+global_exclude_filter: &global_exclude_filter
+  exclude-filter: '(?i)(群|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|备用(?:官网|地址|网址|域名|发布|群|渠道)|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|电报|频道|无法|说明|提示|访问|支持|教程|关注|更新|作者|加入|超时|收藏|优惠|福利|邀请|好友|失联|选择|剩余|公益|发布|DIZTNA|通路|登录|定时|渠道|牢记|永久|余额|阁下|本站|刷新|导航|建议|重置|以下|过滤|⚠️|@|t\.me\/\+|expire|http|com|traffic)'
+
+BehaviorDN: &BehaviorDN
+  type: http
+  behavior: domain
+  format: mrs
+  interval: 86400
+
+BehaviorIP: &BehaviorIP
+  type: http
+  behavior: ipcidr
+  format: mrs
+  interval: 86400
+
+BaseUT: &BaseUT
+  type: url-test
+  url: "https://www.apple.com/library/test/success.html"
+  interval: 300
+  tolerance: 50
+  lazy: true
+  timeout: 5000
+  hidden: true
+  max-failed-times: 3
+  exclude-type: "DIRECT"
+
+BaseSelect: &BaseSelect
+  type: select
+  empty-fallback: REJECT
+
+# ==================== 直连节点定义 ====================
+proxies:
+  - { name: '🇨🇳 直连 | 双栈', type: direct }
+  - { name: '🇨🇳 直连 | IPv4优先', type: direct, ip-version: ipv4-prefer }
+  - { name: '🇨🇳 直连 | IPv6优先', type: direct, ip-version: ipv6-prefer }
+
+# ==================== 基础配置 ====================
+mixed-port: 7890
+allow-lan: true
+find-process-mode: strict
+mode: rule
+log-level: warning
+ipv6: true
+keep-alive-interval: 60
+unified-delay: true
+tcp-concurrent: true
+
+ntp:
+  enable: true
+  write-to-system: false
+  server: ntp.aliyun.com
+  port: 123
+  interval: 60
+
+# ==================== 外部控制 & 面板 ====================
+
+profile:
+  store-selected: true
+  store-fake-ip: true
+
+# ==================== TUN 模式 ====================
+tun:
+  enable: false
+  stack: mips
+  dns-hijack:
+    - "any:53"
+    - "tcp://any:53"
+  auto-route: true
+  auto-detect-interface: true
+  strict-route: true
+
+# ==================== 域名嗅探 ====================
+sniffer:
+  enable: true
+  sniff:
+    TLS:
+      ports: [443, 8443]
+    HTTP:
+      ports: [80, 8080-8880]
+      override-destination: true
+  skip-domain:
+    - "Mijia Cloud"
+    - "+.push.apple.com"
+
+# ==================== Hosts 配置 ====================
+# 【说明】
+# 对于使用特殊/私有节点域名的机场，如果节点是通过特殊的域名访问而不是 IP，
+# 你可能需要在这里手动映射。你可以打开机场提供的订阅配置，查看它的 `hosts` 字段。
+# 如果有类似 `proxy-domain.com: [1.2.3.4]` 的内容，请手动将其粘贴到下方。
+hosts:
+  cloudflare-dns.com: [1.1.1.1, 1.0.0.1]
+  dns.google: [8.8.8.8, 8.8.4.4]
+  doh.pub: [1.12.12.12, 120.53.53.53]
+  services.googleapis.cn: services.googleapis.com
+  "+.mcdn.bilivideo.com": ["0.0.0.0"]
+  "+.mcdn.bilivideo.cn": ["0.0.0.0"]
+  "+.edge.mountaintoys.cn": ["0.0.0.0"]
+  "+.h2.smtcdns.net": ["0.0.0.0"]
+
+# ==================== DNS 配置 ====================
+chinaDNS: &chinaDNS ['223.5.5.5#DIRECT', '119.29.29.29#DIRECT']
+defaultDNS: &defaultDNS ['114.114.114.114#DIRECT', 'tls://223.5.5.5#DIRECT', 'https://1.12.12.12/dns-query#DIRECT']
+proxyServerDNS: &proxyServerDNS ['114.114.114.114#DIRECT', 'tls://223.5.5.5#DIRECT', 'https://doh.pub/dns-query#DIRECT']
+foreignDNS: &foreignDNS ['https://cloudflare-dns.com/dns-query#Proxies', 'https://dns.google/dns-query#Proxies']
+
+dns:
+  enable: true
+  ipv6: true
+  use-hosts: true
+  cache-algorithm: arc
+  use-system-hosts: true
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/15
+  fake-ip-range6: "2001:2::1/48"
+  fake-ip-filter:
+    - rule-set:Private
+    - rule-set:fakeip_filter
+    - rule-set:cn
+    - rule-set:GoogleFCM
+  default-nameserver: *defaultDNS
+  # 【说明】proxy-server-nameserver 决定了解析节点域名的 DNS。
+  # 如果你的机场使用的是普通的域名节点，保持 *proxyServerDNS 即可。
+  # 如果你的机场使用了自定义/私有 DNS（比如一些特殊的抗封锁节点），
+  # 你需要去机场下发的配置里查看 `proxy-server-nameserver` 字段，
+  # 并将那些特殊的 DNS 添加到下方的列表里。
+  proxy-server-nameserver: *proxyServerDNS
+  nameserver: *foreignDNS
+  nameserver-policy:
+    "rule-set:Private": "system"
+    "rule-set:douyin": ["180.184.1.1#DIRECT", "180.184.2.2#DIRECT"]
+    "rule-set:cn": *chinaDNS
+  direct-nameserver: *chinaDNS
+  direct-nameserver-follow-policy: true
+
+# ==================== 代理提供者 ====================
+proxy-providers:
+  01_服务商一:
+    <<: [*proxy_providers_common, *global_exclude_filter]
+    url: "https://example.com/sub?token=your_token_here"
+    override:
+      additional-prefix: "[一] "
+  02_服务商二:
+    <<: [*proxy_providers_common, *global_exclude_filter]
+    url: "https://example2.com/sub?token=your_token_here"
+    override:
+      additional-prefix: "[二] "
+  03_服务商三:
+    <<: [*proxy_providers_common, *global_exclude_filter]
+    url: "https://example3.com/sub?token=your_token_here"
+    override:
+      additional-prefix: "[三] "
+
+# ==================== 策略组 ====================
+proxy-groups:
+  - name: Proxies
+    <<: *BaseSelect
+    icon: https://fastly.jsdelivr.net/gh/AIsouler/MyClash@main/Icons/svg/Proxy.svg
+    proxies:
+      - Auto
+      - 默认代理
+      - HK
+      - JP
+      - SG
+      - TW
+      - US
+      - MO
+      - EU
+      - Other
+      - 低倍率节点
+      - 高倍率节点
+      - 家宽节点
+  - name: Google
+    <<: *BaseSelect
+    icon: https://fastly.jsdelivr.net/gh/AIsouler/MyClash@main/Icons/svg/Google.svg
+    proxies: [Proxies, 默认代理, HK, JP, SG, TW, US, MO, EU, Other, 低倍率节点, 高倍率节点, 家宽节点]
+  - name: YouTube
+    <<: *BaseSelect
+    icon: https://fastly.jsdelivr.net/gh/AIsouler/MyClash@main/Icons/svg/YouTube.svg
+    default-selected: MO
+    proxies: [Proxies, 默认代理, HK, JP, SG, TW, US, MO, EU, Other, 低倍率节点, 高倍率节点, 家宽节点]
+  - name: Spotify
+    <<: *BaseSelect
+    icon: https://fastly.jsdelivr.net/gh/AIsouler/MyClash@main/Icons/svg/Spotify.svg
+    default-selected: TW
+    proxies: [Proxies, 直连, 默认代理, HK, JP, SG, TW, US, MO, EU, Other, 低倍率节点, 高倍率节点, 家宽节点]
+  - name: Telegram
+    <<: *BaseSelect
+    icon: https://fastly.jsdelivr.net/gh/AIsouler/MyClash@main/Icons/svg/Telegram.svg
+    proxies: [Proxies, 默认代理, HK, JP, SG, TW, US, MO, EU, Other, 低倍率节点, 高倍率节点, 家宽节点]
+  - name: Games
+    <<: *BaseSelect
+    icon: https://fastly.jsdelivr.net/gh/AIsouler/MyClash@main/Icons/svg/Steam.svg
+    proxies: [Proxies, 直连, 默认代理, HK, JP, SG, TW, US, MO, EU, Other, 低倍率节点, 高倍率节点, 家宽节点]
+  - name: PayPal
+    <<: *BaseSelect
+    icon: https://fastly.jsdelivr.net/gh/AIsouler/MyClash@main/Icons/svg/PayPal.svg
+    proxies: [Proxies, 直连, 默认代理, HK, JP, SG, TW, US, MO, EU, Other, 低倍率节点, 高倍率节点, 家宽节点]
+  - name: X
+    <<: *BaseSelect
+    icon: https://fastly.jsdelivr.net/gh/AIsouler/MyClash@main/Icons/svg/Twitter.svg
+    proxies: [Proxies, 默认代理, HK, JP, SG, TW, US, MO, EU, Other, 低倍率节点, 高倍率节点, 家宽节点]
+  - name: OpenAI
+    <<: *BaseSelect
+    icon: https://fastly.jsdelivr.net/gh/AIsouler/MyClash@main/Icons/svg/OpenAI.svg
+    default-selected: US
+    proxies: [Proxies, 默认代理, HK, JP, SG, TW, US, MO, EU, Other, 低倍率节点, 高倍率节点, 家宽节点]
+  - name: AI
+    <<: *BaseSelect
+    icon: https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/AI.png
+    default-selected: US
+    proxies: [Proxies, 默认代理, HK, JP, SG, TW, US, MO, EU, Other, 低倍率节点, 高倍率节点, 家宽节点]
+  - name: Apple
+    <<: *BaseSelect
+    icon: https://fastly.jsdelivr.net/gh/AIsouler/MyClash@main/Icons/svg/Apple.svg
+    proxies: [Proxies, 直连, 默认代理, HK, JP, SG, TW, US, MO, EU, Other, 低倍率节点, 高倍率节点, 家宽节点]
+  - name: Emby
+    <<: *BaseSelect
+    icon: https://fastly.jsdelivr.net/gh/AIsouler/MyClash@main/Icons/svg/Emby.svg
+    proxies: [Proxies, 直连, 默认代理, HK, JP, SG, TW, US, MO, EU, Other, 低倍率节点, 高倍率节点, 家宽节点]
+  - name: Meta
+    <<: *BaseSelect
+    icon: https://fastly.jsdelivr.net/gh/AIsouler/MyClash@main/Icons/svg/Meta.svg
+    proxies: [Proxies, 默认代理, HK, JP, SG, TW, US, MO, EU, Other, 低倍率节点, 高倍率节点, 家宽节点]
+  - name: FCM
+    <<: *BaseSelect
+    icon: https://fastly.jsdelivr.net/gh/AIsouler/MyClash@main/Icons/svg/Fcm.svg
+    default-selected: 直连
+    proxies: [Proxies, 直连, 默认代理, HK, JP, SG, TW, US, MO, EU, Other, 低倍率节点, 高倍率节点, 家宽节点]
+  - name: IPTV
+    <<: *BaseSelect
+    icon: https://fastly.jsdelivr.net/gh/JesseHug/clash-override@master/Icons/svg/IPTV.svg
+    default-selected: 直连
+    proxies: [直连, Proxies, 默认代理, HK, JP, SG, TW, US, MO, EU, Other, 低倍率节点, 高倍率节点, 家宽节点]
+  - name: Final
+    <<: *BaseSelect
+    icon: https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Final.png
+    proxies: [Proxies, 直连, 默认代理, HK, JP, SG, TW, US, MO, EU, Other, 低倍率节点, 高倍率节点, 家宽节点]
+
+  - name: 直连
+    <<: *BaseSelect
+    icon: https://fastly.jsdelivr.net/gh/AIsouler/MyClash@main/Icons/svg/China.svg
+    proxies: ['🇨🇳 直连 | 双栈', '🇨🇳 直连 | IPv4优先', '🇨🇳 直连 | IPv6优先']
+
+  - name: Auto
+    type: url-test
+    url: "https://www.apple.com/library/test/success.html"
+    interval: 300
+    tolerance: 50
+    lazy: true
+    max-failed-times: 3
+    timeout: 5000
+    icon: https://fastly.jsdelivr.net/gh/AIsouler/MyClash@main/Icons/svg/Auto.svg
+    proxies: [HK, JP, SG, TW, US, MO, EU, Other]
+
+  # ==================== 默认全部节点策略组 ====================
+  - name: 默认代理
+    <<: *BaseSelect
+    icon: https://fastly.jsdelivr.net/gh/AIsouler/MyClash@main/Icons/svg/Global.svg
+    include-all: true
+    exclude-type: "DIRECT"
+
+  # 地区策略组（手动 select + 隐藏 url-test 自动选择）
+  - name: HK
+    <<: *BaseSelect
+    icon: https://fastly.jsdelivr.net/gh/AIsouler/MyClash@main/Icons/svg/HongKong.svg
+    proxies: [HK-自动选择]
+    include-all: true
+    filter: '(?i)🇭🇰|香港|(?<![a-z])hk(?![a-z])|hong\s*kong'
+  - name: SG
+    <<: *BaseSelect
+    icon: https://fastly.jsdelivr.net/gh/AIsouler/MyClash@main/Icons/svg/Singapore.svg
+    proxies: [SG-自动选择]
+    include-all: true
+    filter: '(?i)🇸🇬|新加坡|狮城|(?<![a-z])sg(?![a-z])|singapore'
+  - name: TW
+    <<: *BaseSelect
+    icon: https://fastly.jsdelivr.net/gh/AIsouler/MyClash@main/Icons/svg/Taiwan.svg
+    proxies: [TW-自动选择]
+    include-all: true
+    filter: '(?i)🇹🇼|台湾|(?<![a-z])tw(?![a-z])|taiwan'
+  - name: JP
+    <<: *BaseSelect
+    icon: https://fastly.jsdelivr.net/gh/AIsouler/MyClash@main/Icons/svg/Japan.svg
+    proxies: [JP-自动选择]
+    include-all: true
+    filter: '(?i)🇯🇵|日本|东京|大阪|京都|(?<![a-z])jp(?![a-z])|japan'
+  - name: US
+    <<: *BaseSelect
+    icon: https://fastly.jsdelivr.net/gh/AIsouler/MyClash@main/Icons/svg/America.svg
+    proxies: [US-自动选择]
+    include-all: true
+    filter: '(?i)🇺🇸|美国|纽约|洛杉矶|旧金山|芝加哥|休斯顿|迈阿密|西雅图|波士顿|华盛顿|拉斯维加斯|圣何塞|(?<![a-z])us(?![a-z])|america|united\s*states'
+  - name: MO
+    <<: *BaseSelect
+    icon: https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Macao.png
+    proxies: [MO-自动选择]
+    include-all: true
+    filter: '(?i)🇲🇴|澳门|(?<![a-z])mo(?![a-z])|macao|macau'
+  - name: EU
+    <<: *BaseSelect
+    icon: https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/European_Union.png
+    proxies: [EU-自动选择]
+    include-all: true
+    filter: '(?i)🇪🇺|法国|德国|英国|荷兰|意大利|西班牙|匈牙利|乌克兰|(?<![a-z])(?:fr|de|gb|uk|nl|eu|it|es|hu|ua)(?![a-z])|europe|frankfurt|london|paris|amsterdam|milan|madrid|kyiv'
+  - name: Other
+    <<: *BaseSelect
+    icon: https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Europe_Map.png
+    proxies: [Other-自动选择]
+    include-all: true
+    exclude-type: "DIRECT"
+    filter: '^(?!.*(?i)(香港|(?<![a-z])hk(?![a-z])|hong\s*kong|新加坡|狮城|(?<![a-z])sg(?![a-z])|singapore|台湾|(?<![a-z])tw(?![a-z])|taiwan|日本|东京|大阪|京都|(?<![a-z])jp(?![a-z])|japan|美国|纽约|洛杉矶|旧金山|芝加哥|休斯顿|迈阿密|西雅图|波士顿|华盛顿|拉斯维加斯|圣何塞|(?<![a-z])us(?![a-z])|america|united\s*states|澳门|(?<![a-z])mo(?![a-z])|macao|macau|法国|德国|英国|荷兰|意大利|西班牙|匈牙利|乌克兰|(?<![a-z])(?:fr|de|gb|uk|nl|eu|it|es|hu|ua)(?![a-z])|europe|frankfurt|london|paris|amsterdam|milan|madrid|kyiv)).*$'
+  - name: 低倍率节点
+    <<: *BaseSelect
+    icon: https://fastly.jsdelivr.net/gh/lixing0016/lige-icon@main/icon/05icon/liuliang(4).png
+    proxies: [低倍率节点-自动选择]
+    include-all: true
+    filter: '^(?!.*(?:剩|期|客户端|软件))(?!.*(?:(?:[*×xX✕✖⨯⨉]\s*(?:(?:[2-9]\d*|[1-9]\d+)(?:\.\d+)?|1\.[0-9]*[1-9]\d*))|(?:(?<![\d.])(?:(?:[2-9]\d*|[1-9]\d+)(?:\.\d+)?|1\.[0-9]*[1-9]\d*)\s*(?:倍|[*×xX✕✖⨯⨉])))).*$'
+  - name: 高倍率节点
+    <<: *BaseSelect
+    icon: https://fastly.jsdelivr.net/gh/lixing0016/lige-icon@main/icon/05icon/lightning(2).png
+    proxies: [高倍率节点-自动选择]
+    include-all: true
+    filter: '(?u)(?:[*×xX✕✖⨯⨉]\s*(?:(?:[2-9]\d*|[1-9]\d+)(?:\.\d+)?|1\.[0-9]*[1-9]\d*))|(?:(?<![\d.])(?:(?:[2-9]\d*|[1-9]\d+)(?:\.\d+)?|1\.[0-9]*[1-9]\d*)\s*(?:倍|[*×xX✕✖⨯⨉]))'
+
+  - name: 家宽节点
+    <<: *BaseSelect
+    icon: https://fastly.jsdelivr.net/gh/JesseHug/clash-override@master/Icons/svg/Home.svg
+    proxies: [家宽节点-自动选择]
+    include-all: true
+    filter: '(?i)(家宽|住宅|原生\s*IP|家庭宽带|\bISP\b|\bRES\b|residential)'
+
+
+  # 隐藏的 url-test 自动选择组（include-all + filter 动态注入节点）
+  - <<: *BaseUT
+    name: HK-自动选择
+    include-all: true
+    filter: '(?i)🇭🇰|香港|(?<![a-z])hk(?![a-z])|hong\s*kong'
+  - <<: *BaseUT
+    name: SG-自动选择
+    include-all: true
+    filter: '(?i)🇸🇬|新加坡|狮城|(?<![a-z])sg(?![a-z])|singapore'
+  - <<: *BaseUT
+    name: TW-自动选择
+    include-all: true
+    filter: '(?i)🇹🇼|台湾|(?<![a-z])tw(?![a-z])|taiwan'
+  - <<: *BaseUT
+    name: JP-自动选择
+    include-all: true
+    filter: '(?i)🇯🇵|日本|东京|大阪|京都|(?<![a-z])jp(?![a-z])|japan'
+  - <<: *BaseUT
+    name: US-自动选择
+    include-all: true
+    filter: '(?i)🇺🇸|美国|纽约|洛杉矶|旧金山|芝加哥|休斯顿|迈阿密|西雅图|波士顿|华盛顿|拉斯维加斯|圣何塞|(?<![a-z])us(?![a-z])|america|united\s*states'
+  - <<: *BaseUT
+    name: MO-自动选择
+    include-all: true
+    filter: '(?i)🇲🇴|澳门|(?<![a-z])mo(?![a-z])|macao|macau'
+  - <<: *BaseUT
+    name: EU-自动选择
+    include-all: true
+    filter: '(?i)🇪🇺|法国|德国|英国|荷兰|意大利|西班牙|匈牙利|乌克兰|(?<![a-z])(?:fr|de|gb|uk|nl|eu|it|es|hu|ua)(?![a-z])|europe|frankfurt|london|paris|amsterdam|milan|madrid|kyiv'
+  - <<: *BaseUT
+    name: Other-自动选择
+    include-all: true
+    filter: '^(?!.*(?i)(香港|(?<![a-z])hk(?![a-z])|hong\s*kong|新加坡|狮城|(?<![a-z])sg(?![a-z])|singapore|台湾|(?<![a-z])tw(?![a-z])|taiwan|日本|东京|大阪|京都|(?<![a-z])jp(?![a-z])|japan|美国|纽约|洛杉矶|旧金山|芝加哥|休斯顿|迈阿密|西雅图|波士顿|华盛顿|拉斯维加斯|圣何塞|(?<![a-z])us(?![a-z])|america|united\s*states|澳门|(?<![a-z])mo(?![a-z])|macao|macau|法国|德国|英国|荷兰|意大利|西班牙|匈牙利|乌克兰|(?<![a-z])(?:fr|de|gb|uk|nl|eu|it|es|hu|ua)(?![a-z])|europe|frankfurt|london|paris|amsterdam|milan|madrid|kyiv)).*$'
+  - <<: *BaseUT
+    name: 低倍率节点-自动选择
+    include-all: true
+    filter: '^(?!.*(?:剩|期|客户端|软件))(?!.*(?:(?:[*×xX✕✖⨯⨉]\s*(?:(?:[2-9]\d*|[1-9]\d+)(?:\.\d+)?|1\.[0-9]*[1-9]\d*))|(?:(?<![\d.])(?:(?:[2-9]\d*|[1-9]\d+)(?:\.\d+)?|1\.[0-9]*[1-9]\d*)\s*(?:倍|[*×xX✕✖⨯⨉])))).*$'
+  - <<: *BaseUT
+    name: 高倍率节点-自动选择
+    include-all: true
+    filter: '(?u)(?:[*×xX✕✖⨯⨉]\s*(?:(?:[2-9]\d*|[1-9]\d+)(?:\.\d+)?|1\.[0-9]*[1-9]\d*))|(?:(?<![\d.])(?:(?:[2-9]\d*|[1-9]\d+)(?:\.\d+)?|1\.[0-9]*[1-9]\d*)\s*(?:倍|[*×xX✕✖⨯⨉]))'
+  - <<: *BaseUT
+    name: 家宽节点-自动选择
+    include-all: true
+    filter: '(?i)(家宽|住宅|原生\s*IP|家庭宽带|\bISP\b|\bRES\b|residential)'
+
+
+# ==================== 规则集 ====================
+
+rule-providers:
+  Private:
+    <<: *BehaviorDN
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/private.mrs
+  YouTube:
+    <<: *BehaviorDN
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/youtube.mrs
+  Spotify:
+    <<: *BehaviorDN
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/spotify.mrs
+  SpotifyIP:
+    <<: *BehaviorIP
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/spotify.mrs
+  Telegram:
+    <<: *BehaviorDN
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/telegram.mrs
+  TelegramIP:
+    <<: *BehaviorIP
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/telegram.mrs
+  GamesCN:
+    <<: *BehaviorDN
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-games@cn.mrs
+  Games:
+    <<: *BehaviorDN
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-games-!cn.mrs
+  SteamIP:
+    <<: *BehaviorIP
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/steam.mrs
+  PayPal:
+    <<: *BehaviorDN
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/paypal.mrs
+  Twitter:
+    <<: *BehaviorDN
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/twitter.mrs
+  TwitterIP:
+    <<: *BehaviorIP
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/twitter.mrs
+  OpenAI:
+    <<: *BehaviorDN
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/openai.mrs
+  AI:
+    <<: *BehaviorDN
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-ai-!cn.mrs
+  AIIP:
+    <<: *BehaviorIP
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/ai.mrs
+  AppleCN:
+    <<: *BehaviorDN
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/apple@cn.mrs
+  Apple:
+    <<: *BehaviorDN
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/apple.mrs
+  AppleIP:
+    <<: *BehaviorIP
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/apple.mrs
+  Netflix:
+    <<: *BehaviorDN
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/netflix.mrs
+  NetflixIP:
+    <<: *BehaviorIP
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/netflix.mrs
+  Emby:
+    <<: *BehaviorDN
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-emby.mrs
+  Meta:
+    <<: *BehaviorDN
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/meta.mrs
+  MetaIP:
+    <<: *BehaviorIP
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/facebook.mrs
+  Google:
+    <<: *BehaviorDN
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/google.mrs
+  GoogleIP:
+    <<: *BehaviorIP
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/google.mrs
+  Gemini:
+    <<: *BehaviorDN
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/google-gemini.mrs
+  GoogleFCM:
+    <<: *BehaviorDN
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/googlefcm.mrs
+  geolocation-!cn:
+    <<: *BehaviorDN
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/geolocation-!cn.mrs
+  geolocation-cn:
+    <<: *BehaviorDN
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/geolocation-cn.mrs
+  ChinaIP:
+    <<: *BehaviorIP
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/cn.mrs
+  PrivateIP:
+    <<: *BehaviorIP
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geoip/private.mrs
+  fakeip_filter:
+    <<: *BehaviorDN
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/fakeip-filter.mrs
+  cn:
+    <<: *BehaviorDN
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/cn.mrs
+  douyin:
+    <<: *BehaviorDN
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/douyin.mrs
+  MicrosoftCN:
+    <<: *BehaviorDN
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/microsoft@cn.mrs
+    path: ./ruleset/MicrosoftCN.mrs
+  NvidiaCN:
+    <<: *BehaviorDN
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/nvidia@cn.mrs
+    path: ./ruleset/NvidiaCN.mrs
+  Synology:
+    <<: *BehaviorDN
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/synology.mrs
+    path: ./ruleset/Synology.mrs
+  iptv_domain:
+    <<: *BehaviorDN
+    url: https://fastly.jsdelivr.net/gh/marcuccilli/gary@main/iptv_mihomo_domain.mrs
+    path: ./ruleset/iptv_domain.mrs
+  iptv_ip:
+    <<: *BehaviorIP
+    url: https://fastly.jsdelivr.net/gh/marcuccilli/gary@main/iptv_mihomo_ipcidr.mrs
+    path: ./ruleset/iptv_ip.mrs
+  cathy_domain:
+    <<: *BehaviorDN
+    url: https://fastly.jsdelivr.net/gh/marcuccilli/Cathy@main/cathy_mihomo_domain.mrs
+    path: ./ruleset/cathy_domain.mrs
+  cathy_ip:
+    <<: *BehaviorIP
+    url: https://fastly.jsdelivr.net/gh/marcuccilli/Cathy@main/cathy_mihomo_ipcidr.mrs
+    path: ./ruleset/cathy_ip.mrs
+
+# ==================== 路由规则 ====================
+rules:
+  # 公共 DNS 直连过滤
+  - IP-CIDR,223.5.5.5/32,直连,no-resolve
+  - IP-CIDR,223.6.6.6/32,直连,no-resolve
+  - IP-CIDR,119.29.29.29/32,直连,no-resolve
+  - IP-CIDR,180.184.1.1/32,直连,no-resolve
+  - IP-CIDR,180.184.2.2/32,直连,no-resolve
+  - IP-CIDR,114.114.114.114/32,直连,no-resolve
+  - IP-CIDR,114.114.115.115/32,直连,no-resolve
+
+  # 直连 & 私有网络
+  - RULE-SET,Private,直连
+  - RULE-SET,geolocation-cn,直连
+  - RULE-SET,GamesCN,直连
+  - RULE-SET,AppleCN,直连
+  - RULE-SET,MicrosoftCN,直连
+  - RULE-SET,NvidiaCN,直连
+  - RULE-SET,Synology,直连
+  - DOMAIN,fsend.cn,直连
+  - DOMAIN,international-gfe.download.nvidia.com,直连
+  - DOMAIN-SUFFIX,ctaiot.com,直连
+  - DOMAIN-SUFFIX,hdslb.com,直连
+
+  # 显式定义规则集下载域名规则，避免出现鸡蛋问题
+  - DOMAIN-SUFFIX,github.com,Proxies
+  - DOMAIN-SUFFIX,githubusercontent.com,Proxies
+  - DOMAIN-SUFFIX,jsdelivr.net,Proxies
+  - DOMAIN-SUFFIX,jsdelivr.com,Proxies
+  - DOMAIN-SUFFIX,jsdmirror.com,Proxies
+
+  # 禁用国外 QUIC 流量（默认不启用，如需启用请取消注释）
+  # - AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,((RULE-SET,cn),(RULE-SET,ChinaIP,no-resolve)))))),REJECT
+
+  - RULE-SET,GoogleFCM,FCM
+
+  # AI
+  - RULE-SET,OpenAI,OpenAI
+  - RULE-SET,AI,AI
+  - DOMAIN,cdn.usefathom.com,AI
+  - DOMAIN-SUFFIX,intercom.io,AI
+  - DOMAIN-SUFFIX,intercomcdn.com,AI
+
+  # 流媒体 & 应用
+  - RULE-SET,YouTube,YouTube
+  - RULE-SET,Google,Google
+  - RULE-SET,Gemini,Google
+  - RULE-SET,Spotify,Spotify
+  - RULE-SET,Telegram,Telegram
+  - RULE-SET,Games,Games
+  - RULE-SET,PayPal,PayPal
+  - RULE-SET,Twitter,X
+  - RULE-SET,Apple,Apple
+  - DOMAIN-SUFFIX,nubebelle.com,Emby
+  - RULE-SET,Emby,Emby
+  - RULE-SET,Meta,Meta
+
+  # IPTV 规则分流 (Cathy & Gary 源)
+  - RULE-SET,cathy_domain,IPTV
+  - RULE-SET,iptv_domain,IPTV
+
+  # 自定义规则
+  - DOMAIN-SUFFIX,nodeseek.com,US
+
+  # 国外网站兜底
+  - RULE-SET,geolocation-!cn,Proxies
+
+  # IP 规则（直连）
+  - RULE-SET,ChinaIP,直连
+  - GEOIP,CN,直连
+  - RULE-SET,PrivateIP,直连
+
+  # 代理（IP类，无 no-resolve，延后至域名规则与直连 IP 规则之后，按解析结果兜底匹配）
+  - RULE-SET,GoogleIP,Google
+  - RULE-SET,SpotifyIP,Spotify
+  - RULE-SET,TelegramIP,Telegram
+  - RULE-SET,SteamIP,Games
+  - RULE-SET,TwitterIP,X
+  - RULE-SET,AppleIP,Apple
+  - RULE-SET,MetaIP,Meta
+  - RULE-SET,AIIP,AI
+  - RULE-SET,cathy_ip,IPTV
+  - RULE-SET,iptv_ip,IPTV
+
+  - MATCH,Final

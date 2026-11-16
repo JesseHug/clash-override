@@ -20,7 +20,7 @@ Mihomo（Clash Meta）覆写脚本与全量配置文件。
 https://raw.githubusercontent.com/JesseHug/clash-override/master/overrideLite.js
 ```
 
-### 全量版覆写 (Full)
+### 全量版覆写 (Full - Mihomo / Bettbox)
 
 包含精细化服务分流（Google、YouTube、Telegram、Spotify、Games 等）与全地区选择组：
 
@@ -28,10 +28,19 @@ https://raw.githubusercontent.com/JesseHug/clash-override/master/overrideLite.js
 https://raw.githubusercontent.com/JesseHug/clash-override/master/override.js
 ```
 
+### Concord 内核专版覆写 (FlClash 新内核专版)
+
+专为 [FlClash](https://github.com/chen08209/FlClash) 的新内核 [Concord](https://github.com/chen08209/concord)（Rust 重构内核）定制，彻底移除了 Concord 不支持的 `path-in-bundle`、`bind-address`、`external-ui`、`external-controller` 及 `auto-redirect` 参数，避免导入报错或拒绝配置：
+
+```
+https://raw.githubusercontent.com/JesseHug/clash-override/master/concordScript.js
+```
+
 > [!IMPORTANT]
 > - 仅适用于覆写机场提供的原始订阅配置文件，请勿用于覆写自己编写的配置文件
 > - 已解决机场使用私有 DNS 导致无法解析节点域名的问题
 > - 全量版支持 Bettbox GUI 开关：Emby 分流、全局过滤高倍率节点等
+> - **内核选择提示**：在 FlClash 中如核心状态显示 `concord`，请使用 `concordScript.js`；如显示 `mihomo`，请继续使用 `override.js` / `overrideLite.js`，两套不要混用。
 
 ## 配置文件
 
@@ -43,12 +52,20 @@ https://raw.githubusercontent.com/JesseHug/clash-override/master/override.js
 https://raw.githubusercontent.com/JesseHug/clash-override/master/configLite.yaml
 ```
 
-### 全量版配置 (Full)
+### 全量版配置 (Full - Mihomo / Bettbox)
 
 包含精细化服务分流（Google、YouTube、Telegram、Spotify、Games 等）与地区策略组：
 
 ```
 https://raw.githubusercontent.com/JesseHug/clash-override/master/config.yaml
+```
+
+### Concord 内核专版配置 (FlClash 新内核专版)
+
+适用于 FlClash Concord 内核的静态 YAML 配置文件：
+
+```
+https://raw.githubusercontent.com/JesseHug/clash-override/master/concordConfig.yaml
 ```
 
 > [!IMPORTANT]
