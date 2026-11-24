@@ -1302,7 +1302,6 @@ function main(config) {
       "RULE-SET,cathy_domain,IPTV",
       "RULE-SET,iptv_domain,IPTV"
     ] : []),
-    ...(activeRegions.includes("US") ? ["DOMAIN-SUFFIX,nodeseek.com,US"] : ["DOMAIN-SUFFIX,nodeseek.com,Proxies"]),
     "RULE-SET,geolocation-!cn,Proxies",
 
     // IP 规则（直连）

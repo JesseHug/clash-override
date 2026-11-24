@@ -596,9 +596,6 @@ rules:
   - RULE-SET,cathy_domain,IPTV
   - RULE-SET,iptv_domain,IPTV
 
-  # 自定义规则
-  - DOMAIN-SUFFIX,nodeseek.com,US
-
   # 国外网站兜底
   - RULE-SET,geolocation-!cn,Proxies
 
