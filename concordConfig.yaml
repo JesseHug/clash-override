@@ -85,7 +85,6 @@ profile:
 # ==================== TUN 模式 ====================
 tun:
   enable: false
-  stack: mips
   dns-hijack:
     - "any:53"
     - "tcp://any:53"
@@ -425,6 +424,9 @@ rule-providers:
   GamesCN:
     <<: *BehaviorDN
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-games@cn.mrs
+  GamesDownloadCN:
+    <<: *BehaviorDN
+    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-game-platforms-download@cn.mrs
   Games:
     <<: *BehaviorDN
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-games-!cn.mrs
@@ -548,8 +550,10 @@ rules:
 
   # 直连 & 私有网络
   - RULE-SET,Private,直连
+  - RULE-SET,PrivateIP,直连,no-resolve
   - RULE-SET,geolocation-cn,直连
   - RULE-SET,GamesCN,直连
+  - RULE-SET,GamesDownloadCN,直连
   - RULE-SET,AppleCN,直连
   - RULE-SET,MicrosoftCN,直连
   - RULE-SET,NvidiaCN,直连

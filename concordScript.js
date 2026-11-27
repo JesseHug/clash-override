@@ -1150,100 +1150,6 @@ function main(config) {
   newConfig['dns'] = dns;
   newConfig['hosts'] = hosts;
 
-  // 处理自定义节点（标准化、解决重名、构建策略组）
-  const { customProxies, customProxyNames, customGroup } = buildCustomizeGroups(mappedProxies);
-
-  // IP 版本偏好：给订阅节点注入 ip-version（自定义节点和直连节点不受影响）
-  const ipv4Prefer = ruleOptionsEnable['代理IPV4优先'];
-  const ipv6Prefer = ruleOptionsEnable['代理IPV6优先'];
-  let finalMappedProxies = mappedProxies;
-  if ((ipv4Prefer || ipv6Prefer) && !(ipv4Prefer && ipv6Prefer)) {
-    const ipVersion = ipv4Prefer ? 'ipv4-prefer' : 'ipv6-prefer';
-    finalMappedProxies = mappedProxies.map(p => {
-      if (p.type === 'direct') return p;
-      return { ...p, 'ip-version': ipVersion };
-    });
-  }
-
-  newConfig['proxies'] = [...finalMappedProxies, ...customProxies, ...directProxies];
-
-  newConfig['ntp'] = { enable: true, 'write-to-system': false, server: 'ntp.aliyun.com', port: 123, interval: 60 };
-  newConfig['tun'] = { enable: true, stack: 'mips', 'auto-route': true, 'strict-route': true, 'auto-detect-interface': true, 'dns-hijack': ['any:53', 'tcp://any:53'] };
-
-  const regionData = buildRegionGroups(finalMappedProxies, customProxies);
-  const { activeRegions } = regionData;
-  newConfig["proxy-groups"] = buildProxyGroups(regionData, { customProxyNames: customProxyNames, customGroup: customGroup, chainInfo: chainInfo });
-
-  // --- Rule Providers (优先 bett-rules) ---
-  const mrs = { type: "http", behavior: "domain", format: "mrs", interval: 86400 };
-  const mrsIP = { type: "http", behavior: "ipcidr", format: "mrs", interval: 86400 };
-
-  newConfig["rule-providers"] = {
-    Private: { ...mrs, url: `${ruleSetBaseUrl}geosite/private.mrs`, path: "./rules/Private.mrs" },
-    ...(ruleOptionsEnable.YouTube ? { YouTube: { ...mrs, url: `${ruleSetBaseUrl}geosite/youtube.mrs`, path: "./rules/YouTube.mrs" } } : {}),
-    ...(ruleOptionsEnable.Spotify ? {
-      Spotify: { ...mrs, url: `${ruleSetBaseUrl}geosite/spotify.mrs`, path: "./rules/Spotify.mrs" },
-      SpotifyIP: { ...mrsIP, url: `${ruleSetBaseUrl}geoip/spotify.mrs`, path: "./rules/SpotifyIP.mrs" }
-    } : {}),
-    ...(ruleOptionsEnable.Telegram ? {
-      Telegram: { ...mrs, url: `${ruleSetBaseUrl}geosite/telegram.mrs`, path: "./rules/Telegram.mrs" },
-      TelegramIP: { ...mrsIP, url: `${ruleSetBaseUrl}geoip/telegram.mrs`, path: "./rules/TelegramIP.mrs" }
-    } : {}),
-    ...(ruleOptionsEnable.Games ? {
-      GamesCN: { ...mrs, url: `${ruleSetBaseUrl}geosite/category-games@cn.mrs`, path: "./rules/GamesCN.mrs" },
-      Games: { ...mrs, url: `${ruleSetBaseUrl}geosite/category-games-!cn.mrs`, path: "./rules/Games.mrs" },
-      SteamIP: { ...mrsIP, url: `${ruleSetBaseUrl}geoip/steam.mrs`, path: "./rules/SteamIP.mrs" }
-    } : {}),
-    ...(ruleOptionsEnable.PayPal ? { PayPal: { ...mrs, url: `${ruleSetBaseUrl}geosite/paypal.mrs`, path: "./rules/PayPal.mrs" } } : {}),
-    ...(ruleOptionsEnable.X ? {
-      Twitter: { ...mrs, url: `${ruleSetBaseUrl}geosite/twitter.mrs`, path: "./rules/Twitter.mrs" },
-      TwitterIP: { ...mrsIP, url: `${ruleSetBaseUrl}geoip/twitter.mrs`, path: "./rules/TwitterIP.mrs" }
-    } : {}),
-    ...(ruleOptionsEnable.OpenAI ? { OpenAI: { ...mrs, url: `${ruleSetBaseUrl}geosite/openai.mrs`, path: "./rules/OpenAI.mrs" } } : {}),
-    ...(ruleOptionsEnable.AI ? {
-      AI: { ...mrs, url: `${ruleSetBaseUrl}geosite/category-ai-!cn.mrs`, path: "./rules/AI.mrs" },
-      AIIP: { ...mrsIP, url: `${ruleSetBaseUrl}geoip/ai.mrs`, path: "./rules/AIIP.mrs" }
-    } : {}),
-    ...(ruleOptionsEnable.Apple ? {
-      AppleCN: { ...mrs, url: `${ruleSetBaseUrl}geosite/apple@cn.mrs`, path: "./rules/AppleCN.mrs" },
-      Apple: { ...mrs, url: `${ruleSetBaseUrl}geosite/apple.mrs`, path: "./rules/Apple.mrs" },
-      AppleIP: { ...mrsIP, url: `${ruleSetBaseUrl}geoip/apple.mrs`, path: "./rules/AppleIP.mrs" }
-    } : {}),
-    ...(ruleOptionsEnable.Netflix ? {
-      Netflix: { ...mrs, url: `${ruleSetBaseUrl}geosite/netflix.mrs`, path: "./rules/Netflix.mrs" },
-      NetflixIP: { ...mrsIP, url: `${ruleSetBaseUrl}geoip/netflix.mrs`, path: "./rules/NetflixIP.mrs" }
-    } : {}),
-    ...(ruleOptionsEnable.Emby ? {
-      Emby: { ...mrs, url: `${ruleSetBaseUrl}geosite/category-emby.mrs`, path: "./rules/Emby.mrs" }
-    } : {}),
-    ...(ruleOptionsEnable.Meta ? {
-      Meta: { ...mrs, url: `${ruleSetBaseUrl}geosite/meta.mrs`, path: "./rules/Meta.mrs" },
-      MetaIP: { ...mrsIP, url: `${ruleSetBaseUrl}geoip/facebook.mrs`, path: "./rules/MetaIP.mrs" }
-    } : {}),
-    ...(ruleOptionsEnable.Google ? {
-      Google: { ...mrs, url: `${ruleSetBaseUrl}geosite/google.mrs`, path: "./rules/Google.mrs" },
-      GoogleIP: { ...mrsIP, url: `${ruleSetBaseUrl}geoip/google.mrs`, path: "./rules/GoogleIP.mrs" },
-      Gemini: { ...mrs, url: `${ruleSetBaseUrl}geosite/google-gemini.mrs`, path: "./rules/Gemini.mrs" }
-    } : {}),
-    ...(ruleOptionsEnable.FCM ? { GoogleFCM: { ...mrs, url: `${ruleSetBaseUrl}geosite/googlefcm.mrs`, path: "./rules/googlefcm.mrs" } } : {}),
-    MicrosoftCN: { ...mrs, url: `${ruleSetBaseUrl}geosite/microsoft@cn.mrs`, path: "./rules/MicrosoftCN.mrs" },
-    NvidiaCN: { ...mrs, url: `${ruleSetBaseUrl}geosite/nvidia@cn.mrs`, path: "./rules/NvidiaCN.mrs" },
-    Synology: { ...mrs, url: `${ruleSetBaseUrl}geosite/synology.mrs`, path: "./rules/Synology.mrs" },
-    'geolocation-!cn': { ...mrs, url: `${ruleSetBaseUrl}geosite/geolocation-!cn.mrs`, path: "./rules/geolocation-!cn.mrs" },
-    'geolocation-cn': { ...mrs, url: `${ruleSetBaseUrl}geosite/geolocation-cn.mrs`, path: "./rules/geolocation-cn.mrs" },
-    ChinaIP: { ...mrsIP, url: `${ruleSetBaseUrl}geoip/cn.mrs`, path: "./rules/ChinaIP.mrs" },
-    PrivateIP: { ...mrsIP, url: `${ruleSetBaseUrl}geoip/private.mrs`, path: "./rules/PrivateIP.mrs" },
-    fakeip_filter: { ...mrs, url: `${ruleSetBaseUrl}geosite/fakeip-filter.mrs`, path: "./rules/fakeip_filter.mrs" },
-    cn: { ...mrs, url: `${ruleSetBaseUrl}geosite/cn.mrs`, path: "./rules/cn.mrs" },
-    douyin: { ...mrs, url: `${ruleSetBaseUrl}geosite/douyin.mrs`, path: "./rules/douyin.mrs" },
-    ...(ruleOptionsEnable.IPTV ? {
-      cathy_domain: { ...mrs, url: "https://fastly.jsdelivr.net/gh/marcuccilli/Cathy@main/cathy_mihomo_domain.mrs", path: "./rules/cathy_domain.mrs" },
-      cathy_ip: { ...mrsIP, url: "https://fastly.jsdelivr.net/gh/marcuccilli/Cathy@main/cathy_mihomo_ipcidr.mrs", path: "./rules/cathy_ip.mrs" },
-      iptv_domain: { ...mrs, url: "https://fastly.jsdelivr.net/gh/marcuccilli/gary@main/iptv_mihomo_domain.mrs", path: "./rules/iptv_domain.mrs" },
-      iptv_ip: { ...mrsIP, url: "https://fastly.jsdelivr.net/gh/marcuccilli/gary@main/iptv_mihomo_ipcidr.mrs", path: "./rules/iptv_ip.mrs" },
-    } : {}),
-  };
-
   const blockForeignQuic = [
     'AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,((RULE-SET,cn),(RULE-SET,ChinaIP,no-resolve)))))),REJECT'
   ];
@@ -1260,8 +1166,9 @@ function main(config) {
     "IP-CIDR,114.114.115.115/32,直连,no-resolve",
 
     "RULE-SET,Private,直连",
+    "RULE-SET,PrivateIP,直连,no-resolve",
     "RULE-SET,geolocation-cn,直连",
-    ...(ruleOptionsEnable.Games ? ["RULE-SET,GamesCN,直连"] : []),
+    ...(ruleOptionsEnable.Games ? ["RULE-SET,GamesCN,直连", "RULE-SET,GamesDownloadCN,直连"] : []),
     ...(ruleOptionsEnable.Apple ? ["RULE-SET,AppleCN,直连"] : []),
     "RULE-SET,MicrosoftCN,直连",
     "RULE-SET,NvidiaCN,直连",
@@ -1323,6 +1230,101 @@ function main(config) {
     ] : []),
     "MATCH,Final"
   ];
+
+  // 处理自定义节点（标准化、解决重名、构建策略组）
+  const { customProxies, customProxyNames, customGroup } = buildCustomizeGroups(mappedProxies);
+
+  // IP 版本偏好：给订阅节点注入 ip-version（自定义节点和直连节点不受影响）
+  const ipv4Prefer = ruleOptionsEnable['代理IPV4优先'];
+  const ipv6Prefer = ruleOptionsEnable['代理IPV6优先'];
+  let finalMappedProxies = mappedProxies;
+  if ((ipv4Prefer || ipv6Prefer) && !(ipv4Prefer && ipv6Prefer)) {
+    const ipVersion = ipv4Prefer ? 'ipv4-prefer' : 'ipv6-prefer';
+    finalMappedProxies = mappedProxies.map(p => {
+      if (p.type === 'direct') return p;
+      return { ...p, 'ip-version': ipVersion };
+    });
+  }
+
+  newConfig['proxies'] = [...finalMappedProxies, ...customProxies, ...directProxies];
+
+  newConfig['ntp'] = { enable: true, 'write-to-system': false, server: 'ntp.aliyun.com', port: 123, interval: 60 };
+  newConfig['tun'] = { enable: true, 'auto-route': true, 'strict-route': true, 'auto-detect-interface': true, 'dns-hijack': ['any:53', 'tcp://any:53'] };
+
+  const regionData = buildRegionGroups(finalMappedProxies, customProxies);
+  const { activeRegions } = regionData;
+  newConfig["proxy-groups"] = buildProxyGroups(regionData, { customProxyNames: customProxyNames, customGroup: customGroup, chainInfo: chainInfo });
+
+  // --- Rule Providers (优先 bett-rules) ---
+  const mrs = { type: "http", behavior: "domain", format: "mrs", interval: 86400 };
+  const mrsIP = { type: "http", behavior: "ipcidr", format: "mrs", interval: 86400 };
+
+  newConfig["rule-providers"] = {
+    Private: { ...mrs, url: `${ruleSetBaseUrl}geosite/private.mrs`, path: "./rules/Private.mrs" },
+    ...(ruleOptionsEnable.YouTube ? { YouTube: { ...mrs, url: `${ruleSetBaseUrl}geosite/youtube.mrs`, path: "./rules/YouTube.mrs" } } : {}),
+    ...(ruleOptionsEnable.Spotify ? {
+      Spotify: { ...mrs, url: `${ruleSetBaseUrl}geosite/spotify.mrs`, path: "./rules/Spotify.mrs" },
+      SpotifyIP: { ...mrsIP, url: `${ruleSetBaseUrl}geoip/spotify.mrs`, path: "./rules/SpotifyIP.mrs" }
+    } : {}),
+    ...(ruleOptionsEnable.Telegram ? {
+      Telegram: { ...mrs, url: `${ruleSetBaseUrl}geosite/telegram.mrs`, path: "./rules/Telegram.mrs" },
+      TelegramIP: { ...mrsIP, url: `${ruleSetBaseUrl}geoip/telegram.mrs`, path: "./rules/TelegramIP.mrs" }
+    } : {}),
+    ...(ruleOptionsEnable.Games ? {
+      GamesCN: { ...mrs, url: `${ruleSetBaseUrl}geosite/category-games@cn.mrs`, path: "./rules/GamesCN.mrs" },
+      GamesDownloadCN: { ...mrs, url: `${ruleSetBaseUrl}geosite/category-game-platforms-download@cn.mrs`, path: "./rules/GamesDownloadCN.mrs" },
+      Games: { ...mrs, url: `${ruleSetBaseUrl}geosite/category-games-!cn.mrs`, path: "./rules/Games.mrs" },
+      SteamIP: { ...mrsIP, url: `${ruleSetBaseUrl}geoip/steam.mrs`, path: "./rules/SteamIP.mrs" }
+    } : {}),
+    ...(ruleOptionsEnable.PayPal ? { PayPal: { ...mrs, url: `${ruleSetBaseUrl}geosite/paypal.mrs`, path: "./rules/PayPal.mrs" } } : {}),
+    ...(ruleOptionsEnable.X ? {
+      Twitter: { ...mrs, url: `${ruleSetBaseUrl}geosite/twitter.mrs`, path: "./rules/Twitter.mrs" },
+      TwitterIP: { ...mrsIP, url: `${ruleSetBaseUrl}geoip/twitter.mrs`, path: "./rules/TwitterIP.mrs" }
+    } : {}),
+    ...(ruleOptionsEnable.OpenAI ? { OpenAI: { ...mrs, url: `${ruleSetBaseUrl}geosite/openai.mrs`, path: "./rules/OpenAI.mrs" } } : {}),
+    ...(ruleOptionsEnable.AI ? {
+      AI: { ...mrs, url: `${ruleSetBaseUrl}geosite/category-ai-!cn.mrs`, path: "./rules/AI.mrs" },
+      AIIP: { ...mrsIP, url: `${ruleSetBaseUrl}geoip/ai.mrs`, path: "./rules/AIIP.mrs" }
+    } : {}),
+    ...(ruleOptionsEnable.Apple ? {
+      AppleCN: { ...mrs, url: `${ruleSetBaseUrl}geosite/apple@cn.mrs`, path: "./rules/AppleCN.mrs" },
+      Apple: { ...mrs, url: `${ruleSetBaseUrl}geosite/apple.mrs`, path: "./rules/Apple.mrs" },
+      AppleIP: { ...mrsIP, url: `${ruleSetBaseUrl}geoip/apple.mrs`, path: "./rules/AppleIP.mrs" }
+    } : {}),
+    ...(ruleOptionsEnable.Netflix ? {
+      Netflix: { ...mrs, url: `${ruleSetBaseUrl}geosite/netflix.mrs`, path: "./rules/Netflix.mrs" },
+      NetflixIP: { ...mrsIP, url: `${ruleSetBaseUrl}geoip/netflix.mrs`, path: "./rules/NetflixIP.mrs" }
+    } : {}),
+    ...(ruleOptionsEnable.Emby ? {
+      Emby: { ...mrs, url: `${ruleSetBaseUrl}geosite/category-emby.mrs`, path: "./rules/Emby.mrs" }
+    } : {}),
+    ...(ruleOptionsEnable.Meta ? {
+      Meta: { ...mrs, url: `${ruleSetBaseUrl}geosite/meta.mrs`, path: "./rules/Meta.mrs" },
+      MetaIP: { ...mrsIP, url: `${ruleSetBaseUrl}geoip/facebook.mrs`, path: "./rules/MetaIP.mrs" }
+    } : {}),
+    ...(ruleOptionsEnable.Google ? {
+      Google: { ...mrs, url: `${ruleSetBaseUrl}geosite/google.mrs`, path: "./rules/Google.mrs" },
+      GoogleIP: { ...mrsIP, url: `${ruleSetBaseUrl}geoip/google.mrs`, path: "./rules/GoogleIP.mrs" },
+      Gemini: { ...mrs, url: `${ruleSetBaseUrl}geosite/google-gemini.mrs`, path: "./rules/Gemini.mrs" }
+    } : {}),
+    ...(ruleOptionsEnable.FCM ? { GoogleFCM: { ...mrs, url: `${ruleSetBaseUrl}geosite/googlefcm.mrs`, path: "./rules/googlefcm.mrs" } } : {}),
+    MicrosoftCN: { ...mrs, url: `${ruleSetBaseUrl}geosite/microsoft@cn.mrs`, path: "./rules/MicrosoftCN.mrs" },
+    NvidiaCN: { ...mrs, url: `${ruleSetBaseUrl}geosite/nvidia@cn.mrs`, path: "./rules/NvidiaCN.mrs" },
+    Synology: { ...mrs, url: `${ruleSetBaseUrl}geosite/synology.mrs`, path: "./rules/Synology.mrs" },
+    'geolocation-!cn': { ...mrs, url: `${ruleSetBaseUrl}geosite/geolocation-!cn.mrs`, path: "./rules/geolocation-!cn.mrs" },
+    'geolocation-cn': { ...mrs, url: `${ruleSetBaseUrl}geosite/geolocation-cn.mrs`, path: "./rules/geolocation-cn.mrs" },
+    ChinaIP: { ...mrsIP, url: `${ruleSetBaseUrl}geoip/cn.mrs`, path: "./rules/ChinaIP.mrs" },
+    PrivateIP: { ...mrsIP, url: `${ruleSetBaseUrl}geoip/private.mrs`, path: "./rules/PrivateIP.mrs" },
+    fakeip_filter: { ...mrs, url: `${ruleSetBaseUrl}geosite/fakeip-filter.mrs`, path: "./rules/fakeip_filter.mrs" },
+    cn: { ...mrs, url: `${ruleSetBaseUrl}geosite/cn.mrs`, path: "./rules/cn.mrs" },
+    douyin: { ...mrs, url: `${ruleSetBaseUrl}geosite/douyin.mrs`, path: "./rules/douyin.mrs" },
+    ...(ruleOptionsEnable.IPTV ? {
+      cathy_domain: { ...mrs, url: "https://fastly.jsdelivr.net/gh/marcuccilli/Cathy@main/cathy_mihomo_domain.mrs", path: "./rules/cathy_domain.mrs" },
+      cathy_ip: { ...mrsIP, url: "https://fastly.jsdelivr.net/gh/marcuccilli/Cathy@main/cathy_mihomo_ipcidr.mrs", path: "./rules/cathy_ip.mrs" },
+      iptv_domain: { ...mrs, url: "https://fastly.jsdelivr.net/gh/marcuccilli/gary@main/iptv_mihomo_domain.mrs", path: "./rules/iptv_domain.mrs" },
+      iptv_ip: { ...mrsIP, url: "https://fastly.jsdelivr.net/gh/marcuccilli/gary@main/iptv_mihomo_ipcidr.mrs", path: "./rules/iptv_ip.mrs" },
+    } : {}),
+  };
 
   return newConfig;
 }
