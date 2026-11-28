@@ -125,7 +125,7 @@ function main(config) {
   newConfig['external-ui-name'] = 'zashboard';
 
   newConfig['profile'] = { 'store-selected': true, 'store-fake-ip': true };
-  newConfig['ntp'] = { enable: true, 'write-to-system': false, server: 'ntp.aliyun.com', port: 123, interval: 60 };
+  newConfig['ntp'] = { enable: true, 'write-to-system': false, server: 'ntp.aliyun.com', port: 123, interval: 360 };
   newConfig['tun'] = {
     enable: false,
     stack: 'mips',
@@ -177,6 +177,7 @@ function main(config) {
     'proxy-server-nameserver': proxyServerDNS,
     nameserver: foreignDNS,
     'nameserver-policy': {
+      '*': 'system',
       'rule-set:private': 'system',
       'rule-set:douyin': ['system', '180.184.1.1', '180.184.2.2'],
       'rule-set:cn': chinaDNS,
@@ -276,8 +277,8 @@ function main(config) {
     'IP-CIDR,1.12.12.12/32,国内,no-resolve',
     'IP-CIDR,120.53.53.53/32,国内,no-resolve',
 
-    'RULE-SET,private,国内',
-    'RULE-SET,private_ip,国内,no-resolve',
+    'RULE-SET,private,DIRECT',
+    'RULE-SET,private_ip,DIRECT,no-resolve',
 
     'RULE-SET,geolocation-cn,国内',
     'RULE-SET,cn_additional,国内',

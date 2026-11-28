@@ -85,6 +85,7 @@ dns:
     - "https://cloudflare-dns.com/dns-query#国外"
     - "https://dns.google/dns-query#国外"
   nameserver-policy:
+    "*": system
     "rule-set:private": system
     "rule-set:cn":
       - 223.5.5.5
@@ -174,8 +175,8 @@ rules:
   - IP-CIDR,114.114.114.114/32,国内,no-resolve
 
   # 私有网络直连
-  - RULE-SET,private,国内
-  - RULE-SET,private_ip,国内,no-resolve
+  - RULE-SET,private,DIRECT
+  - RULE-SET,private_ip,DIRECT,no-resolve
 
   # 国内服务直连
   - RULE-SET,geolocation-cn,国内

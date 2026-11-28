@@ -707,7 +707,7 @@ function buildDnsAndHostsConfig(config, proxies) {
     '223.5.5.5', '223.6.6.6', '2400:3200::1', '2400:3200:baba::1', 'alidns',
     // 腾讯 DNSPod（腾讯云）
     '119.29.29.29', '119.28.28.28', '182.254.116.116', '182.254.118.118', '1.12.12.12', '120.53.53.53',
-    '2402:4e00::', 'doh.pub', 'dot.pub', 'dns.pub', 'dnspod',
+    '2402:4e00::', '2402:4e00:1::', 'doh.pub', 'dot.pub', 'dns.pub', 'dnspod',
     // 114DNS（南京信风）
     '114.114.114.114', '114.114.115.115', '114.114.114.119', '114.114.115.119', '114.114.114.110', '114.114.115.110',
     // 百度 BaiduDNS
@@ -719,13 +719,16 @@ function buildDnsAndHostsConfig(config, proxies) {
     // 火山引擎（字节跳动）
     '180.184.1.1', '180.184.2.2',
     // OneDNS（微步在线，拦截版/纯净版/家庭版）
-    '117.50.11.11', '117.50.22.22', '52.80.66.66', '117.50.10.10', '52.80.52.52', '117.50.60.30', '52.80.60.30', 'onedns.net',
+    '117.50.11.11', '117.50.22.22', '52.80.66.66', '117.50.10.10', '52.80.52.52', '117.50.60.30', '52.80.60.30',
+    '2400:7fc0:849e:200::4', '2404:c2c0:85d8:901::4', '2400:7fc0:849e:200::8', '2404:c2c0:85d8:901::8', 'onedns.net',
     // 清华大学 TUNA
     '101.6.6.6', '2001:da8::666',
     // 下一代互联网国家工程中心（IPv6 公共 DNS）
     '240c::6666', '240c::6644',
     // 中国科学技术大学（教育网防污染）
     '202.141.162.123', '202.141.178.13',
+    // Quad101（TWNIC，中国台湾）
+    '101.101.101.101', '101.102.103.104', '2001:de4::101', '2001:de4::102', 'quad101', 'twnic',
 
     // ==================== 国外 ====================
     // Cloudflare
@@ -734,28 +737,48 @@ function buildDnsAndHostsConfig(config, proxies) {
     '2606:4700:4700::1113', '2606:4700:4700::1003',
     'dns.cloudflare', 'cloudflare-dns', 'one.one.one.one',
     // Google Public DNS
-    '8.8.8.8', '8.8.4.4', '2001:4860:4860::8888', '2001:4860:4860::8844', 'dns.google',
-    // Quad9
-    '9.9.9.9', '9.9.9.10', '9.9.9.11', '149.112.112.112', '149.112.112.10', '149.112.112.11',
-    '2620:fe::fe', '2620:fe::9', 'quad9',
-    // Cisco OpenDNS（含 FamilyShield）
+    '8.8.8.8', '8.8.4.4', '2001:4860:4860::8888', '2001:4860:4860::8844', '2001:4860:4860::6464', '2001:4860:4860::64', 'dns.google',
+    // Quad9（推荐 Secure / Secured / Unsecured / ECS）
+    '9.9.9.9', '9.9.9.10', '9.9.9.11', '149.112.112.9', '149.112.112.10', '149.112.112.11', '149.112.112.112',
+    '2620:fe::fe', '2620:fe::9', '2620:fe::10', '2620:fe::11', 'quad9',
+    // Cisco OpenDNS（含 FamilyShield/DoH）
     '208.67.222.222', '208.67.220.220', '208.67.222.123', '208.67.220.123',
-    '2620:119:35::35', '2620:119:53::53', '2620:119:35::123', '2620:119:53::123', 'opendns',
-    // AdGuard DNS（含家庭版）
-    '94.140.14.14', '94.140.15.15', '94.140.14.15', '94.140.15.16',
-    '2a10:50c0::ad1:ff', '2a10:50c0::ad2:ff', '2a10:50c0::bad1:ff', '2a10:50c0::bad2:ff', 'adguard',
-    // Control D
-    '76.76.2.0', '76.76.10.0', '76.76.19.19', '76.223.122.150',
-    // CleanBrowsing（含安全/家庭版）
-    '185.228.168.9', '185.228.169.9', '185.228.168.10', '185.228.169.11', '185.228.168.168', '185.228.169.168', '2a0d:2a00:1::2', '2a0d:2a00:2::2',
-    // Yandex DNS
-    '77.88.8.8', '77.88.8.1', '2a02:6b8::feed:0ff', '2a02:6b8:0:1::feed:0ff',
+    '146.112.41.2', '146.112.41.3', '146.112.41.4', '146.112.41.5',
+    '2620:119:35::35', '2620:119:53::53', '2620:119:35::123', '2620:119:53::123',
+    '2620:119:fc::2', '2620:119:fc::3', '2620:119:fc::4', '2620:119:fc::5', '2620:0:ccc::2', '2620:0:ccd::2', 'opendns',
+    // AdGuard DNS（含家庭版/无过滤版）
+    '94.140.14.14', '94.140.15.15', '94.140.14.15', '94.140.15.16', '94.140.14.140', '94.140.14.141',
+    '2a10:50c0::ad1:ff', '2a10:50c0::ad2:ff', '2a10:50c0::bad1:ff', '2a10:50c0::bad2:ff', '2a10:50c0::1:ff', '2a10:50c0::2:ff', 'adguard',
+    // Control D（免费解析 0-5 档 + DoH/DoT 引导端点）
+    '76.76.2.0', '76.76.2.1', '76.76.2.2', '76.76.2.3', '76.76.2.4', '76.76.2.5', '76.76.2.11',
+    '76.76.10.0', '76.76.10.1', '76.76.10.2', '76.76.10.3', '76.76.10.4', '76.76.10.5', '76.76.10.11',
+    '76.76.19.19', '76.223.122.150',
+    '2606:1a40::', '2606:1a40::1', '2606:1a40::2', '2606:1a40::3', '2606:1a40::4', '2606:1a40::5', '2606:1a40::11',
+    '2606:1a40:1::', '2606:1a40:1::1', '2606:1a40:1::2', '2606:1a40:1::3', '2606:1a40:1::4', '2606:1a40:1::5', '2606:1a40:1::11',
+    'controld',
+    // CleanBrowsing（安全/家庭/成人版 IPv6）
+    '185.228.168.9', '185.228.169.9', '185.228.168.10', '185.228.169.11', '185.228.168.168', '185.228.169.168',
+    '2a0d:2a00:1::', '2a0d:2a00:1::1', '2a0d:2a00:1::2', '2a0d:2a00:2::', '2a0d:2a00:2::1', '2a0d:2a00:2::2', 'cleanbrowsing',
+    // Yandex DNS（Basic/Safe/Family）
+    '77.88.8.8', '77.88.8.1', '77.88.8.88', '77.88.8.2', '77.88.8.7', '77.88.8.3',
+    '2a02:6b8::feed:0ff', '2a02:6b8:0:1::feed:0ff', '2a02:6b8::feed:bad', '2a02:6b8:0:1::feed:bad', '2a02:6b8::feed:a11', '2a02:6b8:0:1::feed:a11', 'yandex',
     // Neustar UltraDNS
     '156.154.70.1', '156.154.71.1', '156.154.70.2', '156.154.71.2', '2610:a1:1018::1', '2610:a1:1019::1',
-    // Mullvad DNS
-    '194.242.2.2', '2a07:e340::2',
+    // Mullvad DNS（无过滤/广告/base/extended/family/all，公共服务已于 2026-11 关停，保留历史条目）
+    '194.242.2.2', '194.242.2.3', '194.242.2.4', '194.242.2.5', '194.242.2.6', '194.242.2.9',
+    '2a07:e340::2', '2a07:e340::3', '2a07:e340::4', '2a07:e340::5', '2a07:e340::6', '2a07:e340::9', 'mullvad',
     // Hurricane Electric
-    '74.82.42.42', '2001:470:20::2',
+    '74.82.42.42', '2001:470:20::2', 'ordns.he.net',
+    // DNS.SB
+    '185.222.222.222', '45.11.45.11', '2a09::', '2a11::', 'dns.sb', 'doh.sb',
+    // Level3 / Lumen
+    '4.2.2.1', '4.2.2.2', '4.2.2.3', '4.2.2.4', '4.2.2.5', '4.2.2.6',
+    // Comodo Secure DNS
+    '8.26.56.26', '8.20.247.20', 'comodo',
+    // Neustar UltraDNS（原 Verisign Public DNS，2020-12 转让至 Neustar）
+    '64.6.64.6', '64.6.65.6',
+    // Oracle OCI Recursive DNS（原 Dyn）
+    '216.146.35.35', '216.146.36.36',
     // NextDNS
     'nextdns',
     // Apple
@@ -879,6 +902,7 @@ function buildDnsAndHostsConfig(config, proxies) {
     }),
     nameserver: foreignDNS,
     'nameserver-policy': {
+      '*': 'system',
       'rule-set:Private': 'system',
       'rule-set:douyin': ['180.184.1.1#DIRECT', '180.184.2.2#DIRECT'],
       'rule-set:cn': chinaDNS,
@@ -1167,8 +1191,8 @@ function main(config) {
     "IP-CIDR,114.114.114.114/32,直连,no-resolve",
     "IP-CIDR,114.114.115.115/32,直连,no-resolve",
 
-    "RULE-SET,Private,直连",
-    "RULE-SET,PrivateIP,直连,no-resolve",
+    "RULE-SET,Private,DIRECT",
+    "RULE-SET,PrivateIP,DIRECT,no-resolve",
     "RULE-SET,geolocation-cn,直连",
     ...(ruleOptionsEnable.Games ? ["RULE-SET,GamesCN,直连", "RULE-SET,GamesDownloadCN,直连"] : []),
     ...(ruleOptionsEnable.Apple ? ["RULE-SET,AppleCN,直连"] : []),
@@ -1214,7 +1238,7 @@ function main(config) {
     // IP 规则（直连）
     "RULE-SET,ChinaIP,直连",
     "GEOIP,CN,直连",
-    "RULE-SET,PrivateIP,直连",
+    "RULE-SET,PrivateIP,DIRECT",
 
     // IP 规则（代理，无 no-resolve，延后至域名规则与直连 IP 规则之后，按解析结果兜底匹配）
     ...(ruleOptionsEnable.Google ? ["RULE-SET,GoogleIP,Google"] : []),
@@ -1250,7 +1274,7 @@ function main(config) {
 
   newConfig['proxies'] = [...finalMappedProxies, ...customProxies, ...directProxies];
 
-  newConfig['ntp'] = { enable: true, 'write-to-system': false, server: 'ntp.aliyun.com', port: 123, interval: 60 };
+  newConfig['ntp'] = { enable: true, 'write-to-system': false, server: 'ntp.aliyun.com', port: 123, interval: 360 };
   newConfig['tun'] = { enable: true, stack: 'mips', 'auto-route': true, 'strict-route': true, 'auto-redirect': true, 'auto-detect-interface': true, 'dns-hijack': ['any:53', 'tcp://any:53'] };
 
   const regionData = buildRegionGroups(finalMappedProxies, customProxies);

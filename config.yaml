@@ -66,7 +66,7 @@ ntp:
   write-to-system: false
   server: ntp.aliyun.com
   port: 123
-  interval: 60
+  interval: 360
 
 # ==================== 外部控制 & 面板 ====================
 external-controller: '127.0.0.1:9090'
@@ -147,6 +147,7 @@ dns:
   proxy-server-nameserver: *proxyServerDNS
   nameserver: *foreignDNS
   nameserver-policy:
+    "*": "system"
     "rule-set:Private": "system"
     "rule-set:douyin": ["180.184.1.1#DIRECT", "180.184.2.2#DIRECT"]
     "rule-set:cn": *chinaDNS
@@ -547,8 +548,8 @@ rules:
   - IP-CIDR,114.114.115.115/32,直连,no-resolve
 
   # 直连 & 私有网络
-  - RULE-SET,Private,直连
-  - RULE-SET,PrivateIP,直连,no-resolve
+  - RULE-SET,Private,DIRECT
+  - RULE-SET,PrivateIP,DIRECT,no-resolve
   - RULE-SET,geolocation-cn,直连
   - RULE-SET,GamesCN,直连
   - RULE-SET,GamesDownloadCN,直连
@@ -604,7 +605,7 @@ rules:
   # IP 规则（直连）
   - RULE-SET,ChinaIP,直连
   - GEOIP,CN,直连
-  - RULE-SET,PrivateIP,直连
+  - RULE-SET,PrivateIP,DIRECT
 
   # 代理（IP类，无 no-resolve，延后至域名规则与直连 IP 规则之后，按解析结果兜底匹配）
   - RULE-SET,GoogleIP,Google
