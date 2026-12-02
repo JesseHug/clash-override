@@ -82,7 +82,7 @@ dns:
     - 114.114.114.114
     - 223.5.5.5
   nameserver:
-    - "https://cloudflare-dns.com/dns-query#国外"
+    - "1.1.1.1#国外"
     - "https://dns.google/dns-query#国外"
   nameserver-policy:
     "*": system

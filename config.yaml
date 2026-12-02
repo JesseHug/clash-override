@@ -109,7 +109,6 @@ sniffer:
 # 你可能需要在这里手动映射。你可以打开机场提供的订阅配置，查看它的 `hosts` 字段。
 # 如果有类似 `proxy-domain.com: [1.2.3.4]` 的内容，请手动将其粘贴到下方。
 hosts:
-  cloudflare-dns.com: [1.1.1.1, 1.0.0.1]
   dns.google: [8.8.8.8, 8.8.4.4]
   doh.pub: [1.12.12.12, 120.53.53.53]
   services.googleapis.cn: services.googleapis.com
@@ -122,7 +121,7 @@ hosts:
 chinaDNS: &chinaDNS ['223.5.5.5#DIRECT', '119.29.29.29#DIRECT']
 defaultDNS: &defaultDNS ['114.114.114.114#DIRECT', 'tls://223.5.5.5#DIRECT', 'https://1.12.12.12/dns-query#DIRECT']
 proxyServerDNS: &proxyServerDNS ['114.114.114.114#DIRECT', 'tls://223.5.5.5#DIRECT', 'https://doh.pub/dns-query#DIRECT']
-foreignDNS: &foreignDNS ['https://cloudflare-dns.com/dns-query#Proxies', 'https://dns.google/dns-query#Proxies']
+foreignDNS: &foreignDNS ['1.1.1.1#Proxies', 'https://dns.google/dns-query#Proxies']
 
 dns:
   enable: true

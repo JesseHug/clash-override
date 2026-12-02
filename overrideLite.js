@@ -147,7 +147,6 @@ function main(config) {
 
   // Hosts
   newConfig['hosts'] = {
-    'cloudflare-dns.com': ['1.1.1.1', '1.0.0.1'],
     'dns.google': ['8.8.8.8', '8.8.4.4'],
     'doh.pub': ['1.12.12.12', '120.53.53.53'],
     'services.googleapis.cn': 'services.googleapis.com',
@@ -159,7 +158,7 @@ function main(config) {
 
   // DNS
   const chinaDNS = ['223.5.5.5#DIRECT', '119.29.29.29#DIRECT'];
-  const foreignDNS = ['https://cloudflare-dns.com/dns-query#国外', 'https://dns.google/dns-query#国外'];
+  const foreignDNS = ['1.1.1.1#国外', 'https://dns.google/dns-query#国外'];
   const defaultDNS = ['114.114.114.114#DIRECT', 'tls://223.5.5.5#DIRECT', 'https://1.12.12.12/dns-query#DIRECT'];
   const proxyServerDNS = ['114.114.114.114#DIRECT', 'tls://223.5.5.5#DIRECT', 'https://doh.pub/dns-query#DIRECT'];
 
