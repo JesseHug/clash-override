@@ -371,7 +371,7 @@ function isIpAddress(server) {
 }
 
 /**
- * 简化节点域名策略：将相同 DNS 的节点域名按后缀归类，至少三段的域名可合并为 +. 后缀形式
+ * 简化节点域名策略：将相同 DNS 的节点域名按后缀归类，至少三段的域名可合并为 . 后缀形式
  */
 function simplifyDomainPolicy(policy) {
   const groups = new Map();
@@ -408,7 +408,7 @@ function simplifyDomainPolicy(policy) {
 
     if (domains.length >= 2 && sameDns) {
       const suffix = domains[0].domain.split('.').slice(-2).join('.');
-      result[`+.${suffix}`] = domains[0].dns;
+      result[`.${suffix}`] = domains[0].dns;
     } else {
       for (const { domain, dns } of domains) {
         result[domain] = dns;
@@ -1021,7 +1021,7 @@ function buildDnsAndHostsConfig(config, proxies) {
     }
   }
 
-  // 压缩相同 DNS 的节点二级子域策略为 +.domain.com 规则（仅当所有节点均被命中时才泛域名化，避免误伤同主域其他节点）
+  // 压缩相同 DNS 的节点二级子域策略为 .domain.com 规则（仅当所有节点均被命中时才泛域名化，避免误伤同主域其他节点）
   const matchedPolicyDomains = Object.keys(nodeDomainPolicies);
   const proxyServerPolicy =
     proxyDomains.size === matchedPolicyDomains.length &&
