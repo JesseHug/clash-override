@@ -112,7 +112,8 @@ hosts:
   dns.google: [8.8.8.8, 8.8.4.4]
   doh.pub: [1.12.12.12, 120.53.53.53]
   services.googleapis.cn: services.googleapis.com
-  cache.ott.fifalive.itv.cmvideo.cn: 39.137.111.87
+  heidong.cdn.cmvideo.cn: 150.138.210.118
+  cache.ott.fifalive.itv.cmvideo.cn: 150.138.210.118
   "+.mcdn.bilivideo.com": ["0.0.0.0"]
   "+.mcdn.bilivideo.cn": ["0.0.0.0"]
   "+.edge.mountaintoys.cn": ["0.0.0.0"]
@@ -137,6 +138,7 @@ dns:
     - rule-set:Private
     - rule-set:fakeip_filter
     - rule-set:cn
+    - "+.cmvideo.cn"
     - rule-set:GoogleFCM
   default-nameserver: *defaultDNS
   # 【说明】proxy-server-nameserver 决定了解析节点域名的 DNS。
@@ -598,6 +600,7 @@ rules:
   # IPTV 规则分流 (Cathy & Gary 源)
   - RULE-SET,cathy_domain,IPTV
   - RULE-SET,iptv_domain,IPTV
+  - DOMAIN-SUFFIX,cmvideo.cn,直连
 
   # 国外网站兜底
   - RULE-SET,geolocation-!cn,Proxies
