@@ -551,6 +551,7 @@ rules:
   # 直连 & 私有网络
   - RULE-SET,Private,DIRECT
   - RULE-SET,PrivateIP,DIRECT,no-resolve
+  - DOMAIN,gslbserv.itv.cmvideo.cn,Proxies
   - RULE-SET,geolocation-cn,直连
   - RULE-SET,GamesCN,直连
   - RULE-SET,GamesDownloadCN,直连
