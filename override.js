@@ -1350,7 +1350,6 @@ function main(config) {
 
     "RULE-SET,Private,DIRECT",
     "RULE-SET,PrivateIP,DIRECT,no-resolve",
-    ...(ruleOptionsEnable.IPTV ? ["DOMAIN,gslbserv.itv.cmvideo.cn,Proxies"] : []),
     "RULE-SET,geolocation-cn,直连",
     ...(ruleOptionsEnable.Games ? ["RULE-SET,GamesCN,直连", "RULE-SET,GamesDownloadCN,直连"] : []),
     ...(ruleOptionsEnable.Apple ? ["RULE-SET,AppleCN,直连"] : []),
@@ -1433,7 +1432,7 @@ function main(config) {
   newConfig['proxies'] = [...finalMappedProxies, ...customProxies, ...directProxies];
 
   newConfig['ntp'] = { enable: true, 'write-to-system': false, server: 'ntp.aliyun.com', port: 123, interval: 360 };
-  newConfig['tun'] = { enable: true, stack: 'mips', 'auto-route': true, 'strict-route': true, 'auto-redirect': true, 'auto-detect-interface': true, 'dns-hijack': ['any:53', 'tcp://any:53'] };
+  newConfig['tun'] = { enable: true, stack: 'mips', 'auto-route': true, 'strict-route': true, 'auto-redirect': true, 'auto-detect-interface': true, 'congestion-controller': 'bbr3', 'dns-hijack': ['any:53', 'tcp://any:53'] };
 
   const regionData = buildRegionGroups(finalMappedProxies, customProxies);
   const { activeRegions } = regionData;

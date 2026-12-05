@@ -1348,7 +1348,6 @@ function main(config) {
 
     "RULE-SET,Private,DIRECT",
     "RULE-SET,PrivateIP,DIRECT,no-resolve",
-    ...(ruleOptionsEnable.IPTV ? ["DOMAIN,gslbserv.itv.cmvideo.cn,Proxies"] : []),
     "RULE-SET,geolocation-cn,直连",
     ...(ruleOptionsEnable.Games ? ["RULE-SET,GamesCN,直连", "RULE-SET,GamesDownloadCN,直连"] : []),
     ...(ruleOptionsEnable.Apple ? ["RULE-SET,AppleCN,直连"] : []),
