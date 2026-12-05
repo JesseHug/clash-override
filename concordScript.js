@@ -1076,8 +1076,8 @@ function buildDnsAndHostsConfig(config, proxies) {
     'dns.google': ['8.8.8.8', '8.8.4.4'],
     'services.googleapis.cn': 'services.googleapis.com',
     ...(ruleOptionsEnable.IPTV ? {
-      'heidong.cdn.cmvideo.cn': '150.138.210.118',
-      'cache.ott.fifalive.itv.cmvideo.cn': '150.138.210.118',
+      'heidong.cdn.cmvideo.cn': '112.17.17.92',
+      'cache.ott.fifalive.itv.cmvideo.cn': '112.17.17.92',
     } : {}),
     '+.mcdn.bilivideo.com': ['0.0.0.0'],
     '+.mcdn.bilivideo.cn': ['0.0.0.0'],
