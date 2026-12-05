@@ -1074,6 +1074,7 @@ function buildDnsAndHostsConfig(config, proxies) {
     'doh.pub': ['1.12.12.12', '120.53.53.53'],
     'dns.google': ['8.8.8.8', '8.8.4.4'],
     'services.googleapis.cn': 'services.googleapis.com',
+    ...(ruleOptionsEnable.IPTV ? { 'cache.ott.fifalive.itv.cmvideo.cn': 'base-v4v6-cm-miguvideo.e.cdn.chinamobile.com' } : {}),
     '+.mcdn.bilivideo.com': ['0.0.0.0'],
     '+.mcdn.bilivideo.cn': ['0.0.0.0'],
     '+.edge.mountaintoys.cn': ['0.0.0.0'],
