@@ -1050,7 +1050,6 @@ function buildDnsAndHostsConfig(config, proxies) {
       'rule-set:Private',
       'rule-set:fakeip_filter',
       'rule-set:cn',
-      ...(ruleOptionsEnable['IPTV'] ? ['+.cmvideo.cn'] : []),
       ...(ruleOptionsEnable['FCM'] ? ['rule-set:GoogleFCM'] : []),
       ...proxyFakeIpFilter,
     ],
@@ -1074,10 +1073,6 @@ function buildDnsAndHostsConfig(config, proxies) {
     'doh.pub': ['1.12.12.12', '120.53.53.53'],
     'dns.google': ['8.8.8.8', '8.8.4.4'],
     'services.googleapis.cn': 'services.googleapis.com',
-    ...(ruleOptionsEnable.IPTV ? {
-      'heidong.cdn.cmvideo.cn': '112.17.17.92',
-      'cache.ott.fifalive.itv.cmvideo.cn': '112.17.17.92',
-    } : {}),
     '+.mcdn.bilivideo.com': ['0.0.0.0'],
     '+.mcdn.bilivideo.cn': ['0.0.0.0'],
     '+.edge.mountaintoys.cn': ['0.0.0.0'],
@@ -1393,8 +1388,7 @@ function main(config) {
     ...(ruleOptionsEnable.Meta ? ["RULE-SET,Meta,Meta"] : []),
     ...(ruleOptionsEnable.IPTV ? [
       "RULE-SET,cathy_domain,IPTV",
-      "RULE-SET,iptv_domain,IPTV",
-      "DOMAIN-SUFFIX,cmvideo.cn,直连"
+      "RULE-SET,iptv_domain,IPTV"
     ] : []),
     "RULE-SET,geolocation-!cn,Proxies",
 
