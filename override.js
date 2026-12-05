@@ -1050,7 +1050,6 @@ function buildDnsAndHostsConfig(config, proxies) {
       'rule-set:Private',
       'rule-set:fakeip_filter',
       'rule-set:cn',
-      ...(ruleOptionsEnable['IPTV'] ? ['+.cmvideo.cn'] : []),
       ...(ruleOptionsEnable['FCM'] ? ['rule-set:GoogleFCM'] : []),
       ...proxyFakeIpFilter,
     ],
@@ -1064,7 +1063,6 @@ function buildDnsAndHostsConfig(config, proxies) {
       '*': 'system',
       'rule-set:Private': 'system',
       'rule-set:douyin': ['180.184.1.1#DIRECT', '180.184.2.2#DIRECT'],
-      ...(ruleOptionsEnable['IPTV'] ? { '+.cmvideo.cn': chinaDNS } : {}),
       'rule-set:cn': chinaDNS,
     },
     'direct-nameserver': chinaDNS,
@@ -1075,10 +1073,7 @@ function buildDnsAndHostsConfig(config, proxies) {
     'doh.pub': ['1.12.12.12', '120.53.53.53'],
     'dns.google': ['8.8.8.8', '8.8.4.4'],
     'services.googleapis.cn': 'services.googleapis.com',
-    ...(ruleOptionsEnable.IPTV ? {
-      'cache.ott.fifalive.itv.cmvideo.cn': 'base-v4v6-cm-miguvideo.e.cdn.chinamobile.com',
-      'heidong.cdn.cmvideo.cn': 'base-v4v6-cm-miguvideo.e.cdn.chinamobile.com',
-    } : {}),
+    'cache.ott.fifalive.itv.cmvideo.cn': '39.137.111.87',
     '+.mcdn.bilivideo.com': ['0.0.0.0'],
     '+.mcdn.bilivideo.cn': ['0.0.0.0'],
     '+.edge.mountaintoys.cn': ['0.0.0.0'],
@@ -1394,8 +1389,7 @@ function main(config) {
     ...(ruleOptionsEnable.Meta ? ["RULE-SET,Meta,Meta"] : []),
     ...(ruleOptionsEnable.IPTV ? [
       "RULE-SET,cathy_domain,IPTV",
-      "RULE-SET,iptv_domain,IPTV",
-      "DOMAIN-SUFFIX,cmvideo.cn,IPTV"
+      "RULE-SET,iptv_domain,IPTV"
     ] : []),
     "RULE-SET,geolocation-!cn,Proxies",
 
