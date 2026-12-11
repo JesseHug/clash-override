@@ -1366,6 +1366,7 @@ function main(config) {
     "DOMAIN-SUFFIX,jsdelivr.com,Proxies",
     ...(quicEnabled ? blockForeignQuic : []),
     ...(ruleOptionsEnable.FCM ? ["RULE-SET,GoogleFCM,FCM"] : []),
+    ...(ruleOptionsEnable.Meta ? ["RULE-SET,Meta,Meta"] : []),
     ...(ruleOptionsEnable.OpenAI ? ["RULE-SET,OpenAI,OpenAI"] : []),
     ...(ruleOptionsEnable.AI ? [
       "RULE-SET,AI,AI",
@@ -1383,7 +1384,6 @@ function main(config) {
     ...(ruleOptionsEnable.Apple ? ["RULE-SET,Apple,Apple"] : []),
     ...(ruleOptionsEnable.Netflix ? ["RULE-SET,Netflix,Netflix"] : []),
     ...(ruleOptionsEnable.Emby ? ["RULE-SET,Emby,Emby"] : []),
-    ...(ruleOptionsEnable.Meta ? ["RULE-SET,Meta,Meta"] : []),
     ...(ruleOptionsEnable.IPTV ? [
       "RULE-SET,cathy_domain,IPTV",
       "RULE-SET,iptv_domain,IPTV"

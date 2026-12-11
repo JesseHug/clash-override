@@ -574,6 +574,9 @@ rules:
 
   - RULE-SET,GoogleFCM,FCM
 
+  # Meta（置于 AI 之前，使 muse.ai / meta.ai 等优先走 Meta）
+  - RULE-SET,Meta,Meta
+
   # AI
   - RULE-SET,OpenAI,OpenAI
   - RULE-SET,AI,AI
@@ -593,7 +596,6 @@ rules:
   - RULE-SET,Apple,Apple
   - DOMAIN-SUFFIX,nubebelle.com,Emby
   - RULE-SET,Emby,Emby
-  - RULE-SET,Meta,Meta
 
   # IPTV 规则分流 (Cathy & Gary 源)
   - RULE-SET,cathy_domain,IPTV
