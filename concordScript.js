@@ -9,9 +9,6 @@
 
 // --- 静态配置区域 ---
 
-// 适配 Bettbox 自定义配置参数
-const Compatible_With_Bettbox = { ruleOptionsEnable: true };
-
 // CDN 基础路径统一配置 (fastly.jsdelivr.net)
 const iconBaseUrl = 'https://fastly.jsdelivr.net/gh/AIsouler/MyClash@main/Icons/svg/';
 const iconQureBaseUrl = 'https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/';
@@ -59,31 +56,6 @@ const ruleOptionsEnable = {
   代理IPV6优先: false,          // 开启后所有订阅节点强制 ipv6-prefer（与上条互斥，同时开启则不生效）
   链式代理: false,              // 是否启用链式代理（中转节点与落地节点策略组）
 };
-
-// 专门用于适配 Bettbox GUI 读取开关图标的定义
-const serviceConfigs = [
-  { name: 'Google', icon: `${iconBaseUrl}Google.svg` },
-  { name: 'YouTube', icon: `${iconBaseUrl}YouTube.svg` },
-  { name: 'Spotify', icon: `${iconBaseUrl}Spotify.svg` },
-  { name: 'Telegram', icon: `${iconBaseUrl}Telegram.svg` },
-  { name: 'Games', icon: `${iconBaseUrl}Steam.svg` },
-  { name: 'PayPal', icon: `${iconBaseUrl}PayPal.svg` },
-  { name: 'X', icon: `${iconBaseUrl}Twitter.svg` },
-  { name: 'OpenAI', icon: `${iconBaseUrl}OpenAI.svg` },
-  { name: 'AI', icon: `${iconQureBaseUrl}AI.png` },
-  { name: 'Apple', icon: `${iconBaseUrl}Apple.svg` },
-  { name: 'Netflix', icon: `${iconBaseUrl}Netflix.svg` },
-  { name: 'Emby', icon: `${iconBaseUrl}Emby.svg` },
-  { name: 'Meta', icon: `${iconBaseUrl}Meta.svg` },
-  { name: 'FCM', icon: `${iconBaseUrl}Fcm.svg` },
-  { name: 'IPTV', icon: `${iconCustomBaseUrl}IPTV.svg` },
-];
-
-/**
- * 适配 Bettbox 策略组开关
- * 声明哪些开关属于策略组：基础策略组 + 全部分流策略组。
- */
-Compatible_With_Bettbox.policyGroupOptions = serviceConfigs.map((svc) => svc.name);
 
 // --- 预定义规则 ---
 
