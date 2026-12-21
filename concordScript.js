@@ -3,8 +3,8 @@
  * 仓库：https://github.com/JesseHug/clash-override
  * 兼容说明：已按 Concord 兼容规范彻底移除不支持的参数（path-in-bundle、external-ui、tun.auto-redirect、external-controller）
  * 核心基建：基于标准脚本模板（包含 DNS 防污染与 Hosts 映射）
- * 策略与规则：url-test 测速、地区分组、倍率过滤
- * 说明：移除 Smart/GeoData，部分策略组已硬编码 default-selected
+ * 策略与规则：url-test 测速、Smart 智能选择、地区分组、倍率过滤
+ * 说明：已支持 Concord Smart 智能选择组，移除 GeoData，部分策略组已硬编码 default-selected
  */
 
 // --- 静态配置区域 ---
@@ -42,8 +42,9 @@ const ruleOptionsEnable = {
   // 非分流策略配置
   极简国内外分流模式: false,      // 是否启用极简国内外分流模式
   屏蔽代理QUIC流量: false,      // 是否屏蔽非国内目标的 QUIC 流量（防止视频卡顿）
-  显示默认隐藏的策略组: false,  // 显示隐藏的地区 url-test 自动选择组
+  显示默认隐藏的策略组: false,  // 显示隐藏的地区 url-test 自动选择组与 Smart 智能选择组
   生成地区自动选择组: true,     // 为每个地区生成隐藏的 url-test 自动选择组
+  生成地区智能选择组: true,     // 为每个地区生成隐藏的 Smart 智能选择组（默认首选）
   隐藏地区手动选择组: false,    // 隐藏地区 select 手动选择组（仍然存在，只是不显示）
   过滤高倍率节点: false,        // 全局排除高倍率节点（2x 及以上）
   一倍率归入低倍率: true,         // 将1x、1.0x等一倍率节点也归入低倍率组
@@ -322,13 +323,16 @@ function applyHostsToProxies(proxies, hosts) {
 }
 
 // 剥离 DNS 地址的 # 策略组后缀；
-// 参数包含 direct 或 直连 时，强制规范化为 #DIRECT
+// 参数包含 direct 或 直连 时，强制规范化为 #DIRECT；
+// 前缀为空（如仅写了 #DIRECT）时返回空串，避免无效条目被当成私有 DNS 保留
 function stripDnsSuffix(dns) {
   const str = String(dns);
   const hashIndex = str.indexOf('#');
   if (hashIndex === -1) return str;
 
   const prefix = str.slice(0, hashIndex).trim();
+  if (prefix.length === 0) return '';
+
   const suffix = str.slice(hashIndex + 1).toLowerCase();
   if (suffix.includes('direct') || suffix.includes('直连')) return prefix + '#DIRECT';
 
@@ -336,10 +340,64 @@ function stripDnsSuffix(dns) {
 }
 
 /**
- * 判断节点 server 是否为 IP 地址（IPv4 / IPv6），用于从节点域名集合中排除 IP 类型的 server
+ * 判断节点 server 是否为 IP 地址（IPv4 / IPv6），用于从节点域名集合中排除 IP 类型的 server。
+ * 严格校验：IPv4 每段 0-255 且不允许前导零；IPv6 支持压缩写法、方括号、zone id 与内嵌 IPv4。
  */
 function isIpAddress(server) {
-  return /^\d{1,3}(\.\d{1,3}){3}$/.test(server) || server.includes(':');
+  if (typeof server !== 'string') return false;
+  const value = server.trim();
+  if (value.length === 0) return false;
+
+  const isIPv4 = (str) => {
+    const octets = str.split('.');
+    return octets.length === 4 && octets.every((octet) => /^(?:0|[1-9]\d{0,2})$/.test(octet) && Number(octet) <= 255);
+  };
+
+  if (isIPv4(value)) return true;
+
+  let candidate = value;
+  if (candidate.startsWith('[') && candidate.endsWith(']')) {
+    candidate = candidate.slice(1, -1);
+  }
+  const zoneIndex = candidate.indexOf('%');
+  if (zoneIndex !== -1) {
+    const zone = candidate.slice(zoneIndex + 1);
+    if (zone.length === 0 || /[\s%]/.test(zone)) return false;
+    candidate = candidate.slice(0, zoneIndex);
+  }
+  if (!candidate.includes(':')) return false;
+
+  const sections = candidate.split('::');
+  if (sections.length > 2) return false;
+
+  const countGroups = (section, allowIPv4Tail) => {
+    if (section.length === 0) return 0;
+
+    const tokens = section.split(':');
+    let groups = 0;
+
+    for (let i = 0; i < tokens.length; i++) {
+      const token = tokens[i];
+      if (i === tokens.length - 1 && allowIPv4Tail && token.includes('.')) {
+        if (!isIPv4(token)) return null;
+        groups += 2;
+      } else if (/^[0-9a-fA-F]{1,4}$/.test(token)) {
+        groups += 1;
+      } else {
+        return null;
+      }
+    }
+
+    return groups;
+  };
+
+  if (sections.length === 2) {
+    const headGroups = countGroups(sections[0], false);
+    const tailGroups = countGroups(sections[1], true);
+    return headGroups !== null && tailGroups !== null && headGroups + tailGroups <= 7;
+  }
+
+  return countGroups(candidate, true) === 8;
 }
 
 /**
@@ -514,21 +572,13 @@ function isLocalListenTarget(target, listen) {
 }
 
 /**
- * 判断单个 DNS 是否指向本地 listen 监听（解析后复用 isLocalListenTarget）
- */
-function isLocalListenDns(dns, listen) {
-  if (dns == null) return false;
-
-  return isLocalListenTarget(parseDnsAddress(dns), listen);
-}
-
-/**
- * 判断 policy 条目的 DNS 是否为「有且仅有一条且指向本地监听」，用于改写判定
+ * 判断 policy 条目的 DNS 配置是否「有且仅有一条且指向本地 listen 监听」，用于 hosts 改写判定
  */
 function isSingleLocalListenDns(dnsValue, listen) {
   const dnsList = toDnsList(dnsValue);
+  if (dnsList.length !== 1) return false;
 
-  return dnsList.length === 1 && isLocalListenDns(dnsList[0], listen);
+  return isLocalListenTarget(parseDnsAddress(dnsList[0]), listen);
 }
 
 // 常见的公共 DNS，用于过滤订阅中的公共 DNS
@@ -926,7 +976,7 @@ function buildDnsAndHostsConfig(config, proxies) {
   );
   const isOriginalProxyDomain = createDomainMatcher(originalProxyDomains);
 
-  const shouldRewriteByPsn = proxyServerNameservers.length === 1 && isLocalListenDns(proxyServerNameservers[0], listen);
+  const shouldRewriteByPsn = isSingleLocalListenDns(proxyServerNameservers, listen);
 
   const shouldRewriteByPolicy = policyEntries.some(
     ([domain, dns]) => isOriginalProxyDomain(domain) && isSingleLocalListenDns(dns, listen),
@@ -978,7 +1028,7 @@ function buildDnsAndHostsConfig(config, proxies) {
     const dnsList = toDnsList(dns)
       .map(stripDnsSuffix)
       .filter((item) => item.length > 0);
-    if (dnsList.length === 0 || dnsList.some((item) => isLocalListenDns(item, listen))) continue;
+    if (dnsList.length === 0 || dnsList.some((item) => isLocalListenTarget(parseDnsAddress(item), listen))) continue;
 
     nodeDomainPolicies[domain] = Array.isArray(dns) ? dnsList : dnsList[0];
   }
@@ -1002,7 +1052,7 @@ function buildDnsAndHostsConfig(config, proxies) {
       : nodeDomainPolicies;
 
   // 继承机场自带的 fake-ip-filter（部分机场节点域名需走真实 IP 解析）
-  const originalFakeIpFilter = originalDnsConfig['fake-ip-filter'] ?? [];
+  const originalFakeIpFilter = toDnsList(originalDnsConfig['fake-ip-filter']);
   const proxyFakeIpFilter = originalFakeIpFilter.filter((pattern) => matchProxyDomain(String(pattern)));
 
   const chinaDNS = ['223.5.5.5#DIRECT', '119.29.29.29#DIRECT'];
@@ -1135,6 +1185,7 @@ function buildRegionGroups(proxies, customProxies) {
 
   const healthCheckUrl = "https://www.apple.com/library/test/success.html";
   const autoBaseOption = { type: "url-test", url: healthCheckUrl, interval: 300, tolerance: 50, lazy: true, timeout: 5000, "max-failed-times": 3, "exclude-type": "DIRECT", "empty-fallback": "REJECT" };
+  const smartBaseOption = { type: "smart", url: healthCheckUrl, interval: 600, tolerance: 50, lazy: true, timeout: 5000, "max-failed-times": 3, "exclude-type": "DIRECT", "empty-fallback": "REJECT", icon: `${iconBaseUrl}Smart.svg` };
   const ico = iconQureBaseUrl.slice(0, -1);
 
   const regionGroups = [];
@@ -1143,17 +1194,30 @@ function buildRegionGroups(proxies, customProxies) {
   const coreRegions = []; // 仅包含国家/地区组，不含倍率组，用于 Auto url-test 自动选择
   const matchedByRegion = new Set();
 
+  const buildRegionNested = (name, nodes, hidden = true) => {
+    const nestedProxies = [];
+    if (ruleOptionsEnable.生成地区智能选择组) {
+      const smartName = `${name}-智能选择`;
+      nestedProxies.push(smartName);
+      regionAutoGroups.push({ name: smartName, proxies: nodes, hidden, ...smartBaseOption });
+    }
+    if (ruleOptionsEnable.生成地区自动选择组) {
+      const autoName = `${name}-自动选择`;
+      nestedProxies.push(autoName);
+      regionAutoGroups.push({ name: autoName, proxies: nodes, hidden, ...autoBaseOption });
+    }
+    return [...nestedProxies, ...nodes];
+  };
+
+  const nestedHidden = !ruleOptionsEnable.显示默认隐藏的策略组;
+
   regionMappings.forEach(r => {
     const nodes = getNodes(r.regex);
     if (nodes[0] !== "DIRECT") {
       activeRegions.push(r.key);
       coreRegions.push(r.key);
       nodes.forEach(n => matchedByRegion.add(n));
-      const autoName = `${r.key}-自动选择`;
-      if (ruleOptionsEnable.生成地区自动选择组) {
-        regionAutoGroups.push({ name: autoName, proxies: nodes, hidden: !ruleOptionsEnable.显示默认隐藏的策略组, ...autoBaseOption });
-      }
-      const groupProxies = ruleOptionsEnable.生成地区自动选择组 ? [autoName, ...nodes] : nodes;
+      const groupProxies = buildRegionNested(r.key, nodes, nestedHidden);
       regionGroups.push({ name: r.key, type: "select", icon: r.icon.startsWith("http") ? r.icon : `${ico}/${r.icon}`, proxies: groupProxies, ...(ruleOptionsEnable.隐藏地区手动选择组 ? { hidden: true } : {}) });
     }
   });
@@ -1161,10 +1225,7 @@ function buildRegionGroups(proxies, customProxies) {
   const nodesOther = pNames.filter(n => !matchedByRegion.has(n));
   if (!ruleOptionsEnable.过滤非地区节点 && nodesOther.length > 0) {
     activeRegions.push("Other");
-    if (ruleOptionsEnable.生成地区自动选择组) {
-      regionAutoGroups.push({ name: "Other-自动选择", proxies: nodesOther, hidden: !ruleOptionsEnable.显示默认隐藏的策略组, ...autoBaseOption });
-    }
-    const otherGroupProxies = ruleOptionsEnable.生成地区自动选择组 ? ["Other-自动选择", ...nodesOther] : nodesOther;
+    const otherGroupProxies = buildRegionNested("Other", nodesOther, nestedHidden);
     regionGroups.push({ name: "Other", type: "select", icon: `${ico}/Europe_Map.png`, proxies: otherGroupProxies, ...(ruleOptionsEnable.隐藏地区手动选择组 ? { hidden: true } : {}) });
   }
 
@@ -1177,13 +1238,11 @@ function buildRegionGroups(proxies, customProxies) {
     const nodesHighRate = getNodes(highRateRegex);
     if (nodesLowRate[0] !== "DIRECT") {
       activeRegions.push("低倍率节点");
-      regionAutoGroups.push({ name: "低倍率节点-自动选择", proxies: nodesLowRate, hidden: true, ...autoBaseOption });
-      regionGroups.push({ name: "低倍率节点", type: "select", icon: "https://fastly.jsdelivr.net/gh/lixing0016/lige-icon@main/icon/05icon/liuliang(4).png", proxies: ["低倍率节点-自动选择", ...nodesLowRate] });
+      regionGroups.push({ name: "低倍率节点", type: "select", icon: "https://fastly.jsdelivr.net/gh/lixing0016/lige-icon@main/icon/05icon/liuliang(4).png", proxies: buildRegionNested("低倍率节点", nodesLowRate, true) });
     }
     if (nodesHighRate[0] !== "DIRECT") {
       activeRegions.push("高倍率节点");
-      regionAutoGroups.push({ name: "高倍率节点-自动选择", proxies: nodesHighRate, hidden: true, ...autoBaseOption });
-      regionGroups.push({ name: "高倍率节点", type: "select", icon: "https://fastly.jsdelivr.net/gh/lixing0016/lige-icon@main/icon/05icon/lightning(2).png", proxies: ["高倍率节点-自动选择", ...nodesHighRate] });
+      regionGroups.push({ name: "高倍率节点", type: "select", icon: "https://fastly.jsdelivr.net/gh/lixing0016/lige-icon@main/icon/05icon/lightning(2).png", proxies: buildRegionNested("高倍率节点", nodesHighRate, true) });
     }
   }
 
@@ -1191,8 +1250,7 @@ function buildRegionGroups(proxies, customProxies) {
     const nodesHome = getNodes(homeRegex);
     if (nodesHome[0] !== "DIRECT") {
       activeRegions.push("家宽节点");
-      regionAutoGroups.push({ name: "家宽节点-自动选择", proxies: nodesHome, hidden: true, ...autoBaseOption });
-      regionGroups.push({ name: "家宽节点", type: "select", icon: `${iconCustomBaseUrl}Home.svg`, proxies: ["家宽节点-自动选择", ...nodesHome] });
+      regionGroups.push({ name: "家宽节点", type: "select", icon: `${iconCustomBaseUrl}Home.svg`, proxies: buildRegionNested("家宽节点", nodesHome, true) });
     }
   }
 

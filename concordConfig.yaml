@@ -46,6 +46,20 @@ BaseUT: &BaseUT
   hidden: true
   max-failed-times: 3
   exclude-type: "DIRECT"
+  empty-fallback: REJECT
+
+BaseSmart: &BaseSmart
+  type: smart
+  url: "https://www.apple.com/library/test/success.html"
+  interval: 600
+  tolerance: 50
+  lazy: true
+  timeout: 5000
+  hidden: true
+  max-failed-times: 3
+  exclude-type: "DIRECT"
+  empty-fallback: REJECT
+  icon: https://fastly.jsdelivr.net/gh/AIsouler/MyClash@main/Icons/svg/Smart.svg
 
 BaseSelect: &BaseSelect
   type: select
@@ -283,118 +297,162 @@ proxy-groups:
     include-all: true
     exclude-type: "DIRECT"
 
-  # 地区策略组（手动 select + 隐藏 url-test 自动选择）
+  # 地区策略组（手动 select + 隐藏 smart 智能选择 / url-test 自动选择）
   - name: HK
     <<: *BaseSelect
     icon: https://fastly.jsdelivr.net/gh/AIsouler/MyClash@main/Icons/svg/HongKong.svg
-    proxies: [HK-自动选择]
+    proxies: [HK-智能选择, HK-自动选择]
     include-all: true
     filter: '(?i)🇭🇰|香港|(?<![a-z])hk(?![a-z])|hong\s*kong'
   - name: SG
     <<: *BaseSelect
     icon: https://fastly.jsdelivr.net/gh/AIsouler/MyClash@main/Icons/svg/Singapore.svg
-    proxies: [SG-自动选择]
+    proxies: [SG-智能选择, SG-自动选择]
     include-all: true
     filter: '(?i)🇸🇬|新加坡|狮城|(?<![a-z])sg(?![a-z])|singapore'
   - name: TW
     <<: *BaseSelect
     icon: https://fastly.jsdelivr.net/gh/AIsouler/MyClash@main/Icons/svg/Taiwan.svg
-    proxies: [TW-自动选择]
+    proxies: [TW-智能选择, TW-自动选择]
     include-all: true
     filter: '(?i)🇹🇼|台湾|(?<![a-z])tw(?![a-z])|taiwan'
   - name: JP
     <<: *BaseSelect
     icon: https://fastly.jsdelivr.net/gh/AIsouler/MyClash@main/Icons/svg/Japan.svg
-    proxies: [JP-自动选择]
+    proxies: [JP-智能选择, JP-自动选择]
     include-all: true
     filter: '(?i)🇯🇵|日本|东京|大阪|京都|(?<![a-z])jp(?![a-z])|japan'
   - name: US
     <<: *BaseSelect
     icon: https://fastly.jsdelivr.net/gh/AIsouler/MyClash@main/Icons/svg/America.svg
-    proxies: [US-自动选择]
+    proxies: [US-智能选择, US-自动选择]
     include-all: true
     filter: '(?i)🇺🇸|美国|纽约|洛杉矶|旧金山|芝加哥|休斯顿|迈阿密|西雅图|波士顿|华盛顿|拉斯维加斯|圣何塞|(?<![a-z])us(?![a-z])|america|united\s*states'
   - name: MO
     <<: *BaseSelect
     icon: https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Macao.png
-    proxies: [MO-自动选择]
+    proxies: [MO-智能选择, MO-自动选择]
     include-all: true
     filter: '(?i)🇲🇴|澳门|(?<![a-z])mo(?![a-z])|macao|macau'
   - name: EU
     <<: *BaseSelect
     icon: https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/European_Union.png
-    proxies: [EU-自动选择]
+    proxies: [EU-智能选择, EU-自动选择]
     include-all: true
     filter: '(?i)🇪🇺|法国|德国|英国|荷兰|意大利|西班牙|匈牙利|乌克兰|(?<![a-z])(?:fr|de|gb|uk|nl|eu|it|es|hu|ua)(?![a-z])|europe|frankfurt|london|paris|amsterdam|milan|madrid|kyiv'
   - name: Other
     <<: *BaseSelect
     icon: https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Europe_Map.png
-    proxies: [Other-自动选择]
+    proxies: [Other-智能选择, Other-自动选择]
     include-all: true
     exclude-type: "DIRECT"
     filter: '^(?!.*(?i)(香港|(?<![a-z])hk(?![a-z])|hong\s*kong|新加坡|狮城|(?<![a-z])sg(?![a-z])|singapore|台湾|(?<![a-z])tw(?![a-z])|taiwan|日本|东京|大阪|京都|(?<![a-z])jp(?![a-z])|japan|美国|纽约|洛杉矶|旧金山|芝加哥|休斯顿|迈阿密|西雅图|波士顿|华盛顿|拉斯维加斯|圣何塞|(?<![a-z])us(?![a-z])|america|united\s*states|澳门|(?<![a-z])mo(?![a-z])|macao|macau|法国|德国|英国|荷兰|意大利|西班牙|匈牙利|乌克兰|(?<![a-z])(?:fr|de|gb|uk|nl|eu|it|es|hu|ua)(?![a-z])|europe|frankfurt|london|paris|amsterdam|milan|madrid|kyiv)).*$'
   - name: 低倍率节点
     <<: *BaseSelect
     icon: https://fastly.jsdelivr.net/gh/lixing0016/lige-icon@main/icon/05icon/liuliang(4).png
-    proxies: [低倍率节点-自动选择]
+    proxies: [低倍率节点-智能选择, 低倍率节点-自动选择]
     include-all: true
     filter: '^(?!.*(?:剩|期|客户端|软件))(?!.*(?:(?:[*×xX✕✖⨯⨉]\s*(?:(?:[2-9]\d*|[1-9]\d+)(?:\.\d+)?|1\.[0-9]*[1-9]\d*))|(?:(?<![\d.])(?:(?:[2-9]\d*|[1-9]\d+)(?:\.\d+)?|1\.[0-9]*[1-9]\d*)\s*(?:倍|[*×xX✕✖⨯⨉])))).*$'
   - name: 高倍率节点
     <<: *BaseSelect
     icon: https://fastly.jsdelivr.net/gh/lixing0016/lige-icon@main/icon/05icon/lightning(2).png
-    proxies: [高倍率节点-自动选择]
+    proxies: [高倍率节点-智能选择, 高倍率节点-自动选择]
     include-all: true
     filter: '(?u)(?:[*×xX✕✖⨯⨉]\s*(?:(?:[2-9]\d*|[1-9]\d+)(?:\.\d+)?|1\.[0-9]*[1-9]\d*))|(?:(?<![\d.])(?:(?:[2-9]\d*|[1-9]\d+)(?:\.\d+)?|1\.[0-9]*[1-9]\d*)\s*(?:倍|[*×xX✕✖⨯⨉]))'
 
   - name: 家宽节点
     <<: *BaseSelect
     icon: https://fastly.jsdelivr.net/gh/JesseHug/clash-override@master/Icons/svg/Home.svg
-    proxies: [家宽节点-自动选择]
+    proxies: [家宽节点-智能选择, 家宽节点-自动选择]
     include-all: true
     filter: '(?i)(家宽|住宅|原生\s*IP|家庭宽带|\bISP\b|\bRES\b|residential)'
 
 
-  # 隐藏的 url-test 自动选择组（include-all + filter 动态注入节点）
+  # 隐藏的 smart 智能选择组与 url-test 自动选择组（include-all + filter 动态注入节点）
+  - <<: *BaseSmart
+    name: HK-智能选择
+    include-all: true
+    filter: '(?i)🇭🇰|香港|(?<![a-z])hk(?![a-z])|hong\s*kong'
   - <<: *BaseUT
     name: HK-自动选择
     include-all: true
     filter: '(?i)🇭🇰|香港|(?<![a-z])hk(?![a-z])|hong\s*kong'
+  - <<: *BaseSmart
+    name: SG-智能选择
+    include-all: true
+    filter: '(?i)🇸🇬|新加坡|狮城|(?<![a-z])sg(?![a-z])|singapore'
   - <<: *BaseUT
     name: SG-自动选择
     include-all: true
     filter: '(?i)🇸🇬|新加坡|狮城|(?<![a-z])sg(?![a-z])|singapore'
+  - <<: *BaseSmart
+    name: TW-智能选择
+    include-all: true
+    filter: '(?i)🇹🇼|台湾|(?<![a-z])tw(?![a-z])|taiwan'
   - <<: *BaseUT
     name: TW-自动选择
     include-all: true
     filter: '(?i)🇹🇼|台湾|(?<![a-z])tw(?![a-z])|taiwan'
+  - <<: *BaseSmart
+    name: JP-智能选择
+    include-all: true
+    filter: '(?i)🇯🇵|日本|东京|大阪|京都|(?<![a-z])jp(?![a-z])|japan'
   - <<: *BaseUT
     name: JP-自动选择
     include-all: true
     filter: '(?i)🇯🇵|日本|东京|大阪|京都|(?<![a-z])jp(?![a-z])|japan'
+  - <<: *BaseSmart
+    name: US-智能选择
+    include-all: true
+    filter: '(?i)🇺🇸|美国|纽约|洛杉矶|旧金山|芝加哥|休斯顿|迈阿密|西雅图|波士顿|华盛顿|拉斯维加斯|圣何塞|(?<![a-z])us(?![a-z])|america|united\s*states'
   - <<: *BaseUT
     name: US-自动选择
     include-all: true
     filter: '(?i)🇺🇸|美国|纽约|洛杉矶|旧金山|芝加哥|休斯顿|迈阿密|西雅图|波士顿|华盛顿|拉斯维加斯|圣何塞|(?<![a-z])us(?![a-z])|america|united\s*states'
+  - <<: *BaseSmart
+    name: MO-智能选择
+    include-all: true
+    filter: '(?i)🇲🇴|澳门|(?<![a-z])mo(?![a-z])|macao|macau'
   - <<: *BaseUT
     name: MO-自动选择
     include-all: true
     filter: '(?i)🇲🇴|澳门|(?<![a-z])mo(?![a-z])|macao|macau'
+  - <<: *BaseSmart
+    name: EU-智能选择
+    include-all: true
+    filter: '(?i)🇪🇺|法国|德国|英国|荷兰|意大利|西班牙|匈牙利|乌克兰|(?<![a-z])(?:fr|de|gb|uk|nl|eu|it|es|hu|ua)(?![a-z])|europe|frankfurt|london|paris|amsterdam|milan|madrid|kyiv'
   - <<: *BaseUT
     name: EU-自动选择
     include-all: true
     filter: '(?i)🇪🇺|法国|德国|英国|荷兰|意大利|西班牙|匈牙利|乌克兰|(?<![a-z])(?:fr|de|gb|uk|nl|eu|it|es|hu|ua)(?![a-z])|europe|frankfurt|london|paris|amsterdam|milan|madrid|kyiv'
+  - <<: *BaseSmart
+    name: Other-智能选择
+    include-all: true
+    filter: '^(?!.*(?i)(香港|(?<![a-z])hk(?![a-z])|hong\s*kong|新加坡|狮城|(?<![a-z])sg(?![a-z])|singapore|台湾|(?<![a-z])tw(?![a-z])|taiwan|日本|东京|大阪|京都|(?<![a-z])jp(?![a-z])|japan|美国|纽约|洛杉矶|旧金山|芝加哥|休斯顿|迈阿密|西雅图|波士顿|华盛顿|拉斯维加斯|圣何塞|(?<![a-z])us(?![a-z])|america|united\s*states|澳门|(?<![a-z])mo(?![a-z])|macao|macau|法国|德国|英国|荷兰|意大利|西班牙|匈牙利|乌克兰|(?<![a-z])(?:fr|de|gb|uk|nl|eu|it|es|hu|ua)(?![a-z])|europe|frankfurt|london|paris|amsterdam|milan|madrid|kyiv)).*$'
   - <<: *BaseUT
     name: Other-自动选择
     include-all: true
     filter: '^(?!.*(?i)(香港|(?<![a-z])hk(?![a-z])|hong\s*kong|新加坡|狮城|(?<![a-z])sg(?![a-z])|singapore|台湾|(?<![a-z])tw(?![a-z])|taiwan|日本|东京|大阪|京都|(?<![a-z])jp(?![a-z])|japan|美国|纽约|洛杉矶|旧金山|芝加哥|休斯顿|迈阿密|西雅图|波士顿|华盛顿|拉斯维加斯|圣何塞|(?<![a-z])us(?![a-z])|america|united\s*states|澳门|(?<![a-z])mo(?![a-z])|macao|macau|法国|德国|英国|荷兰|意大利|西班牙|匈牙利|乌克兰|(?<![a-z])(?:fr|de|gb|uk|nl|eu|it|es|hu|ua)(?![a-z])|europe|frankfurt|london|paris|amsterdam|milan|madrid|kyiv)).*$'
+  - <<: *BaseSmart
+    name: 低倍率节点-智能选择
+    include-all: true
+    filter: '^(?!.*(?:剩|期|客户端|软件))(?!.*(?:(?:[*×xX✕✖⨯⨉]\s*(?:(?:[2-9]\d*|[1-9]\d+)(?:\.\d+)?|1\.[0-9]*[1-9]\d*))|(?:(?<![\d.])(?:(?:[2-9]\d*|[1-9]\d+)(?:\.\d+)?|1\.[0-9]*[1-9]\d*)\s*(?:倍|[*×xX✕✖⨯⨉])))).*$'
   - <<: *BaseUT
     name: 低倍率节点-自动选择
     include-all: true
     filter: '^(?!.*(?:剩|期|客户端|软件))(?!.*(?:(?:[*×xX✕✖⨯⨉]\s*(?:(?:[2-9]\d*|[1-9]\d+)(?:\.\d+)?|1\.[0-9]*[1-9]\d*))|(?:(?<![\d.])(?:(?:[2-9]\d*|[1-9]\d+)(?:\.\d+)?|1\.[0-9]*[1-9]\d*)\s*(?:倍|[*×xX✕✖⨯⨉])))).*$'
+  - <<: *BaseSmart
+    name: 高倍率节点-智能选择
+    include-all: true
+    filter: '(?u)(?:[*×xX✕✖⨯⨉]\s*(?:(?:[2-9]\d*|[1-9]\d+)(?:\.\d+)?|1\.[0-9]*[1-9]\d*))|(?:(?<![\d.])(?:(?:[2-9]\d*|[1-9]\d+)(?:\.\d+)?|1\.[0-9]*[1-9]\d*)\s*(?:倍|[*×xX✕✖⨯⨉]))'
   - <<: *BaseUT
     name: 高倍率节点-自动选择
     include-all: true
     filter: '(?u)(?:[*×xX✕✖⨯⨉]\s*(?:(?:[2-9]\d*|[1-9]\d+)(?:\.\d+)?|1\.[0-9]*[1-9]\d*))|(?:(?<![\d.])(?:(?:[2-9]\d*|[1-9]\d+)(?:\.\d+)?|1\.[0-9]*[1-9]\d*)\s*(?:倍|[*×xX✕✖⨯⨉]))'
+  - <<: *BaseSmart
+    name: 家宽节点-智能选择
+    include-all: true
+    filter: '(?i)(家宽|住宅|原生\s*IP|家庭宽带|\bISP\b|\bRES\b|residential)'
   - <<: *BaseUT
     name: 家宽节点-自动选择
     include-all: true
