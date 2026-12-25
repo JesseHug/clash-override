@@ -28,7 +28,7 @@ proxy-groups:
       - 自动选择
       - DIRECT
     include-all: true
-    exclude-type: DIRECT
+    exclude-type: direct
 
   - name: 国内
     type: select
@@ -44,17 +44,17 @@ proxy-groups:
       - 国外
       - 自动选择
     include-all: true
-    exclude-type: DIRECT
+    exclude-type: direct
 
   - name: 自动选择
     type: url-test
     icon: https://cdn.jsdmirror.com/gh/AIsouler/MyClash@main/Icons/svg/Auto.svg
-    url: https://www.apple.com/library/test/success.html
+    url: https://captive.apple.com
     interval: 300
-    tolerance: 50
+    tolerance: 30
     lazy: true
     include-all: true
-    exclude-type: DIRECT
+    exclude-type: direct
 
   - name: 漏网之鱼
     type: select

@@ -151,10 +151,6 @@ function main(config) {
     'dns.google': ['8.8.8.8', '8.8.4.4'],
     'doh.pub': ['1.12.12.12', '120.53.53.53'],
     'services.googleapis.cn': 'services.googleapis.com',
-    '+.mcdn.bilivideo.com': ['0.0.0.0'],
-    '+.mcdn.bilivideo.cn': ['0.0.0.0'],
-    '+.edge.mountaintoys.cn': ['0.0.0.0'],
-    '+.h2.smtcdns.net': ['0.0.0.0'],
   };
 
   // DNS
@@ -179,7 +175,6 @@ function main(config) {
     'nameserver-policy': {
       '*': 'system',
       'rule-set:private': 'system',
-      'rule-set:douyin': ['system', '180.184.1.1', '180.184.2.2'],
       'rule-set:cn': chinaDNS,
     },
     'direct-nameserver': chinaDNS,
@@ -194,9 +189,9 @@ function main(config) {
   const autoGroup = {
     name: '自动选择',
     type: 'url-test',
-    url: 'https://www.apple.com/library/test/success.html',
+    url: 'https://captive.apple.com',
     interval: 300,
-    tolerance: 50,
+    tolerance: 30,
     lazy: true,
     timeout: 3000,
     'max-failed-times': 3,
@@ -247,7 +242,6 @@ function main(config) {
     cn_ip: { ...mrsIP, url: `${rBett}/geo/geoip/cn.mrs`, path: './ruleset/cn_ip.mrs' },
     cn_additional: { ...mrs, url: 'https://static-file-global.353355.xyz/rules/cn-additional-list.mrs', path: './ruleset/cn-additional-list.mrs' },
     cn: { ...mrs, url: `${rBett}/geo/geosite/cn.mrs`, path: './ruleset/cn.mrs' },
-    douyin: { ...mrs, url: `${rBett}/geo/geosite/douyin.mrs`, path: './ruleset/douyin.mrs' },
     fakeip_filter: { ...mrs, url: `${rBett}/geo/geosite/fakeip-filter.mrs`, path: './ruleset/fakeip-filter.mrs' },
     games_cn: { ...mrs, url: `${rBett}/geo/geosite/category-games@cn.mrs`, path: './ruleset/category-games@cn.mrs' },
     epicgames: { ...mrs, url: `${rBett}/geo/geosite/epicgames.mrs`, path: './ruleset/epicgames.mrs' },
@@ -286,9 +280,6 @@ function main(config) {
     'RULE-SET,epicgames,国内',
     'RULE-SET,apple_cn,国内',
     'RULE-SET,microsoft_cn,国内',
-    'DOMAIN,fsend.cn,国内',
-    'DOMAIN,international-gfe.download.nvidia.com,国内',
-    'DOMAIN-SUFFIX,ctaiot.com,国内',
 
     'AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,((RULE-SET,cn_additional),(RULE-SET,cn_ip,no-resolve)))))),REJECT',
     'RULE-SET,category-ads,REJECT',

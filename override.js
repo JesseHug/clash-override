@@ -568,15 +568,36 @@ function parseListenValue(listenValue) {
 }
 
 /**
- * 回环地址：127.0.0.0/8、::1、::ffff:127.0.0.1、localhost
+ * 回环地址：localhost、127.0.0.0/8、::1、IPv4 映射回环（::ffff:127.0.0.0/104）
+ * 与 mihomo 判定对齐（netip.ParseAddr + Unmap + IsLoopback）：
+ * - listen 的 preResolve 只精确特判 "localhost"，其余 host 必须是合法 IP；
+ * 带点分 IPv4 尾部时先转成两组十六进制，使展开 / 混合压缩写法都能归一到 ::ffff:7fxx:yyyy。
  */
 function isLoopbackHost(host) {
-  return (
-    host === 'localhost' ||
-    host === '::1' ||
-    host === '::ffff:127.0.0.1' ||
-    /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host)
-  );
+  if (host === 'localhost') return true;
+
+  const isLoopbackIpv4 = (address) => address.startsWith('127.') && isIpAddress(address);
+  if (isLoopbackIpv4(host)) return true;
+  if (!host.includes(':')) return false;
+
+  const zoneIndex = host.indexOf('%');
+  if (zoneIndex !== -1) {
+    if (zoneIndex === host.length - 1) return false;
+    host = host.slice(0, zoneIndex);
+  }
+
+  const lastColon = host.lastIndexOf(':');
+  const tail = host.slice(lastColon + 1);
+  let normalized = host;
+  if (tail.includes('.')) {
+    if (!isLoopbackIpv4(tail)) return false;
+    const octets = tail.split('.').map(Number);
+    const hexTail = `${((octets[0] << 8) | octets[1]).toString(16)}:${((octets[2] << 8) | octets[3]).toString(16)}`;
+    normalized = `${host.slice(0, lastColon + 1)}${hexTail}`;
+  }
+
+  normalized = canonicalIp(normalized);
+  return normalized === '::1' || /^::ffff:7f[0-9a-f]{2}:[0-9a-f]{1,4}$/.test(normalized);
 }
 
 /**
@@ -696,6 +717,26 @@ const commonDnsList = [
 const commonDnsIps = new Set(commonDnsList.filter((dns) => isIpAddress(dns)).map((dns) => canonicalIp(dns)));
 const commonDnsKeywords = commonDnsList.filter((dns) => !isIpAddress(dns));
 
+/**
+ * 判断 DNS 是否应被过滤：system、本地回环地址、指向本地监听、常见公共 DNS
+ * listen 为 parseListenValue 的解析结果
+ */
+function isCommonDns(dns, listen) {
+  const value = String(dns ?? '')
+    .trim()
+    .toLowerCase();
+  if (value.length === 0) return false;
+  if (value === 'system' || value === 'system://') return true;
+
+  const target = parseDnsAddress(value);
+  if (isLoopbackHost(target.host) || isLocalListenTarget(target, listen)) return true;
+
+  return (
+    target.host.length > 0 &&
+    (commonDnsIps.has(target.host) || commonDnsKeywords.some((keyword) => target.host.includes(keyword)))
+  );
+}
+
 // --- 正则缓存加速 ---
 const proxyRegionCache = new Map();
 const anyRegionRegex = new RegExp(regionMappings.map((r) => '(?:' + r.regex.source + ')').join('|'), 'i');
@@ -752,7 +793,7 @@ function filterAndNormalizeProxies(config) {
     for (const n of rawLandingGroup.proxies) chainNodeNames.add(n);
   }
 
-  const builtinTypes = new Set(['direct', 'reject', 'rematch']);
+  const builtinTypes = new Set(['direct', 'reject', 'rematch', 'dns']);
 
   let filteredRawProxies = originalProxies.filter(proxy => {
     if (!checkProxy(proxy)) return false;
@@ -975,6 +1016,38 @@ function filterAndNormalizeProxies(config) {
   return { proxies, chainInfo };
 }
 
+const proxyOnlyDomainRuleSets = [
+  ['Google', ['Google', 'Gemini']],
+  ['YouTube', ['YouTube']],
+  ['Telegram', ['Telegram']],
+  ['X', ['Twitter']],
+  ['OpenAI', ['OpenAI']],
+  ['AI', ['AI']],
+  ['Netflix', ['Netflix']],
+  ['Meta', ['Meta']],
+];
+
+/**
+ * 构建分流组域名规则集的 DNS 策略：将 foreignDNS 的代理后缀替换为对应分流组，
+ * 以 rule-set:<规则集名> 为键写入 nameserver-policy；仅包含已启用且不含直连节点的分流组
+ */
+function buildRuleSetDnsPolicy(foreignDNS) {
+  if (ruleOptionsEnable.极简国内外分流模式) return {};
+
+  const foreignDnsWithoutSuffix = foreignDNS.map((dns) => stripDnsSuffix(dns));
+  const ruleSetDnsPolicy = {};
+
+  for (const [groupName, providerNames] of proxyOnlyDomainRuleSets) {
+    if (!ruleOptionsEnable[groupName]) continue;
+    const groupDns = foreignDnsWithoutSuffix.map((dns) => `${dns}#${groupName}`);
+    for (const providerName of providerNames) {
+      ruleSetDnsPolicy[`rule-set:${providerName}`] = groupDns;
+    }
+  }
+
+  return ruleSetDnsPolicy;
+}
+
 /**
  * 构建 DNS 与 hosts：保留私有 DNS、节点域名 policy/fake-ip-filter，并按 hosts 改写节点 server
  * hosts 改写条件（满足任意一个即可）：
@@ -1023,26 +1096,12 @@ function buildDnsAndHostsConfig(config, proxies) {
 
   const matchProxyDomain = createDomainMatcher(proxyDomains);
 
-  const isCommonDns = (dns) => {
-    const value = String(dns ?? '').trim().toLowerCase();
-    if (value.length === 0) return false;
-    if (value === 'system' || value === 'system://') return true;
-
-    const target = parseDnsAddress(value);
-    if (isLocalListenTarget(target, listen)) return true;
-
-    return (
-      target.host.length > 0 &&
-      (commonDnsIps.has(target.host) || commonDnsKeywords.some((keyword) => target.host.includes(keyword)))
-    );
-  };
-
-  // 提取私有 DNS（先剥离 # 策略组后缀，再判断是否为公共 DNS）
+  // 提取私有 DNS（先剥离 # 策略组后缀，再判断是否为公共 DNS / 本地回环 / 本地监听）
   const privateDNS = [
     ...new Set(
       [...toDnsList(originalDnsConfig['nameserver']), ...proxyServerNameservers]
         .map(stripDnsSuffix)
-        .filter((dns) => dns.length > 0 && !isCommonDns(dns)),
+        .filter((dns) => dns.length > 0 && !isCommonDns(dns, listen)),
     ),
   ];
 
@@ -1111,7 +1170,7 @@ function buildDnsAndHostsConfig(config, proxies) {
     'nameserver-policy': {
       '*': 'system',
       'rule-set:Private': 'system',
-      'rule-set:douyin': ['180.184.1.1#DIRECT', '180.184.2.2#DIRECT'],
+      ...buildRuleSetDnsPolicy(foreignDNS),
       'rule-set:cn': chinaDNS,
     },
     'direct-nameserver': chinaDNS,
@@ -1122,10 +1181,6 @@ function buildDnsAndHostsConfig(config, proxies) {
     'doh.pub': ['1.12.12.12', '120.53.53.53'],
     'dns.google': ['8.8.8.8', '8.8.4.4'],
     'services.googleapis.cn': 'services.googleapis.com',
-    '+.mcdn.bilivideo.com': ['0.0.0.0'],
-    '+.mcdn.bilivideo.cn': ['0.0.0.0'],
-    '+.edge.mountaintoys.cn': ['0.0.0.0'],
-    '+.h2.smtcdns.net': ['0.0.0.0'],
   };
 
   return { dns, hosts, proxies: mappedProxies };
@@ -1209,8 +1264,8 @@ function buildRegionGroups(proxies, customProxies) {
     return res.length > 0 ? res : ["DIRECT"];
   };
 
-  const healthCheckUrl = "https://www.apple.com/library/test/success.html";
-  const autoBaseOption = { type: "url-test", url: healthCheckUrl, interval: 300, tolerance: 50, lazy: true, timeout: 5000, "max-failed-times": 3, "exclude-type": "DIRECT", "empty-fallback": "REJECT" };
+  const healthCheckUrl = "https://captive.apple.com";
+  const autoBaseOption = { type: "url-test", url: healthCheckUrl, interval: 300, tolerance: 30, lazy: true, timeout: 5000, "max-failed-times": 3, "exclude-type": "direct", "empty-fallback": "REJECT" };
   const ico = iconQureBaseUrl.slice(0, -1);
 
   const regionGroups = [];
@@ -1405,9 +1460,6 @@ function main(config) {
     "RULE-SET,MicrosoftCN,直连",
     "RULE-SET,NvidiaCN,直连",
     "RULE-SET,Synology,直连",
-    "DOMAIN,fsend.cn,直连",
-    "DOMAIN,international-gfe.download.nvidia.com,直连",
-    "DOMAIN-SUFFIX,ctaiot.com,直连",
     "DOMAIN-SUFFIX,hdslb.com,直连",
 
     // 显式定义规则集下载域名规则，避免出现鸡蛋问题
@@ -1549,7 +1601,6 @@ function main(config) {
     PrivateIP: { ...mrsIP, url: `${ruleSetBaseUrl}geoip/private.mrs`, path: "./rules/PrivateIP.mrs", "path-in-bundle": "geo/geoip/private.mrs" },
     fakeip_filter: { ...mrs, url: `${ruleSetBaseUrl}geosite/fakeip-filter.mrs`, path: "./rules/fakeip_filter.mrs", "path-in-bundle": "geo/geosite/fakeip-filter.mrs" },
     cn: { ...mrs, url: `${ruleSetBaseUrl}geosite/cn.mrs`, path: "./rules/cn.mrs" },
-    douyin: { ...mrs, url: `${ruleSetBaseUrl}geosite/douyin.mrs`, path: "./rules/douyin.mrs", "path-in-bundle": "geo/geosite/douyin.mrs" },
     ...(ruleOptionsEnable.IPTV ? {
       cathy_domain: { ...mrs, url: "https://fastly.jsdelivr.net/gh/marcuccilli/Cathy@main/cathy_mihomo_domain.mrs", path: "./rules/cathy_domain.mrs" },
       cathy_ip: { ...mrsIP, url: "https://fastly.jsdelivr.net/gh/marcuccilli/Cathy@main/cathy_mihomo_ipcidr.mrs", path: "./rules/cathy_ip.mrs" },

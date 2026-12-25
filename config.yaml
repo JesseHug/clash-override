@@ -10,8 +10,8 @@ proxy_providers_common: &proxy_providers_common
   type: http
   interval: 86400
   proxy: DIRECT
-  exclude-type: 'DIRECT|REJECT|REMATCH'
-  health-check: { enable: true, url: https://www.apple.com/library/test/success.html, interval: 600, lazy: true }
+  exclude-type: 'direct|reject|rematch|dns'
+  health-check: { enable: true, url: https://captive.apple.com, interval: 600, lazy: true }
 
 global_exclude_filter: &global_exclude_filter
   exclude-filter: '(?i)(群|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|备用(?:官网|地址|网址|域名|发布|群|渠道)|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|地址|电报|频道|无法|说明|提示|访问|支持|教程|关注|更新|作者|加入|超时|收藏|优惠|福利|邀请|好友|失联|选择|剩余|公益|发布|DIZTNA|通路|登录|定时|渠道|牢记|永久|余额|阁下|本站|刷新|导航|建议|重置|以下|过滤|⚠️|@|t\.me\/\+|expire|http|com|traffic)'
@@ -30,14 +30,14 @@ BehaviorIP: &BehaviorIP
 
 BaseUT: &BaseUT
   type: url-test
-  url: "https://www.apple.com/library/test/success.html"
+  url: "https://captive.apple.com"
   interval: 300
-  tolerance: 50
+  tolerance: 30
   lazy: true
   timeout: 5000
   hidden: true
   max-failed-times: 3
-  exclude-type: "DIRECT"
+  exclude-type: "direct"
 
 BaseSelect: &BaseSelect
   type: select
@@ -113,10 +113,6 @@ hosts:
   dns.google: [8.8.8.8, 8.8.4.4]
   doh.pub: [1.12.12.12, 120.53.53.53]
   services.googleapis.cn: services.googleapis.com
-  "+.mcdn.bilivideo.com": ["0.0.0.0"]
-  "+.mcdn.bilivideo.cn": ["0.0.0.0"]
-  "+.edge.mountaintoys.cn": ["0.0.0.0"]
-  "+.h2.smtcdns.net": ["0.0.0.0"]
 
 # ==================== DNS 配置 ====================
 chinaDNS: &chinaDNS ['223.5.5.5#DIRECT', '119.29.29.29#DIRECT']
@@ -149,7 +145,6 @@ dns:
   nameserver-policy:
     "*": "system"
     "rule-set:Private": "system"
-    "rule-set:douyin": ["180.184.1.1#DIRECT", "180.184.2.2#DIRECT"]
     "rule-set:cn": *chinaDNS
   direct-nameserver: *chinaDNS
   direct-nameserver-follow-policy: true
@@ -265,9 +260,9 @@ proxy-groups:
 
   - name: Auto
     type: url-test
-    url: "https://www.apple.com/library/test/success.html"
+    url: "https://captive.apple.com"
     interval: 300
-    tolerance: 50
+    tolerance: 30
     lazy: true
     max-failed-times: 3
     timeout: 5000
@@ -279,7 +274,7 @@ proxy-groups:
     <<: *BaseSelect
     icon: https://fastly.jsdelivr.net/gh/AIsouler/MyClash@main/Icons/svg/Global.svg
     include-all: true
-    exclude-type: "DIRECT"
+    exclude-type: "direct"
 
   # 地区策略组（手动 select + 隐藏 url-test 自动选择）
   - name: HK
@@ -329,7 +324,7 @@ proxy-groups:
     icon: https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Europe_Map.png
     proxies: [Other-自动选择]
     include-all: true
-    exclude-type: "DIRECT"
+    exclude-type: "direct"
     filter: '^(?!.*(?i)(香港|(?<![a-z])hk(?![a-z])|hong\s*kong|新加坡|狮城|(?<![a-z])sg(?![a-z])|singapore|台湾|(?<![a-z])tw(?![a-z])|taiwan|日本|东京|大阪|京都|(?<![a-z])jp(?![a-z])|japan|美国|纽约|洛杉矶|旧金山|芝加哥|休斯顿|迈阿密|西雅图|波士顿|华盛顿|拉斯维加斯|圣何塞|(?<![a-z])us(?![a-z])|america|united\s*states|澳门|(?<![a-z])mo(?![a-z])|macao|macau|法国|德国|英国|荷兰|意大利|西班牙|匈牙利|乌克兰|(?<![a-z])(?:fr|de|gb|uk|nl|eu|it|es|hu|ua)(?![a-z])|europe|frankfurt|london|paris|amsterdam|milan|madrid|kyiv)).*$'
   - name: 低倍率节点
     <<: *BaseSelect
@@ -504,9 +499,6 @@ rule-providers:
   cn:
     <<: *BehaviorDN
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/cn.mrs
-  douyin:
-    <<: *BehaviorDN
-    url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/douyin.mrs
   MicrosoftCN:
     <<: *BehaviorDN
     url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/microsoft@cn.mrs
@@ -557,9 +549,6 @@ rules:
   - RULE-SET,MicrosoftCN,直连
   - RULE-SET,NvidiaCN,直连
   - RULE-SET,Synology,直连
-  - DOMAIN,fsend.cn,直连
-  - DOMAIN,international-gfe.download.nvidia.com,直连
-  - DOMAIN-SUFFIX,ctaiot.com,直连
   - DOMAIN-SUFFIX,hdslb.com,直连
 
   # 显式定义规则集下载域名规则，避免出现鸡蛋问题
